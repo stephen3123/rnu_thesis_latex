@@ -1,0 +1,54 @@
+[
+  {
+    "question_id": "fixture_ku_1",
+    "question_type": "knowledge-update",
+    "question": "How many days a week do I go to the gym now?",
+    "answer": "4",
+    "question_date": "2023/06/10 (Sat) 09:00",
+    "haystack_dates": ["2023/05/02 (Tue) 18:20", "2023/06/01 (Thu) 20:05"],
+    "haystack_session_ids": ["fx_s1", "fx_s2"],
+    "haystack_sessions": [
+      [
+        {"role": "user", "content": "I started going to the gym 3 days a week. Any tips for a beginner split?", "has_answer": true},
+        {"role": "assistant", "content": "A full-body routine on three non-consecutive days works well for beginners."}
+      ],
+      [
+        {"role": "user", "content": "Quick update: I go to the gym 4 days a week now, so I want an upper/lower split.", "has_answer": true},
+        {"role": "assistant", "content": "An upper/lower split over four days is a great fit."}
+      ]
+    ],
+    "answer_session_ids": ["fx_s2"]
+  },
+  {
+    "question_id": "fixture_ssu_1",
+    "question_type": "single-session-user",
+    "question": "What breed is my dog?",
+    "answer": "a border collie",
+    "question_date": "2023/07/01 (Sat) 10:00",
+    "haystack_dates": ["2023/06/20 (Tue) 08:15"],
+    "haystack_session_ids": ["fx_s3"],
+    "haystack_sessions": [
+      [
+        {"role": "user", "content": "My dog is a border collie and she gets bored easily. What puzzle toys do you recommend?", "has_answer": true},
+        {"role": "assistant", "content": "Snuffle mats and treat-dispensing puzzles are great for herding breeds."}
+      ]
+    ],
+    "answer_session_ids": ["fx_s3"]
+  },
+  {
+    "question_id": "fixture_ssu_2_abs",
+    "question_type": "single-session-user",
+    "question": "What is my sister's name?",
+    "answer": "The information provided is not enough. The user never mentioned their sister's name.",
+    "question_date": "2023/07/01 (Sat) 10:00",
+    "haystack_dates": ["2023/06/20 (Tue) 08:15"],
+    "haystack_session_ids": ["fx_s4"],
+    "haystack_sessions": [
+      [
+        {"role": "user", "content": "My sister is visiting next week. Any ideas for a day trip near the coast?", "has_answer": false},
+        {"role": "assistant", "content": "A coastal walk followed by a seafood lunch makes a nice day out."}
+      ]
+    ],
+    "answer_session_ids": ["fx_s4"]
+  }
+]
