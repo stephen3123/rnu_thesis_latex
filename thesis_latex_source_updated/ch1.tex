@@ -1,0 +1,106 @@
+\chapter{Literature Review and Theoretical Background}
+
+This chapter sets out the concepts the thesis relies on, reviews the research that is closest to the problem, and builds the theoretical framework from which the hypotheses follow. Each term is defined once in Section~\ref{sec:concepts} and used in the same sense in later chapters.
+
+\section{Core Concepts and Definitions}\label{sec:concepts}
+
+\subsection{LLM Agent and Agent Loop}
+A large language model (LLM) is a neural network trained to predict the next token of text. On its own it maps one input text to one output text. An LLM agent wraps the model in a program that calls it repeatedly: the program gives the model a task and some context, the model decides on an action (for example to answer, to call a tool or to store a note), the program carries out the action and feeds the result back, and the cycle continues until the task is done \cite{yao2023,wang2024}. This cycle is called the agent loop. In this thesis the loop is deliberately small: in each session the agent receives new information, writes it to memory, and later answers a question using what it retrieves from memory.
+
+\subsection{Context Window}
+The context window is the maximum amount of text, counted in tokens, that a model can take as input in one call. Everything the model knows about the current task must fit inside it. Context windows have grown from a few thousand tokens to hundreds of thousands, but they remain a hard limit for two reasons. First, anything outside the window does not exist for the model. Second, a long window is not used evenly: models are better at using information at the start and end of a long input than in the middle \cite{liu2024}. Every token in the window is also paid for on every call, so filling the window with all past conversations is slow and expensive even when it fits.
+
+\subsection{External Memory: Write, Store, Retrieve}
+External memory is any storage outside the model that an agent uses to keep information between calls or sessions. Surveys of agent memory describe it through three operations \cite{zhang2024}. Writing decides what to keep from new information and in what form. Storing keeps it in some structure, such as a text file, a database table, a vector index or a graph. Retrieval selects the part of memory that is relevant to the current question and places it in the context window. The two memory shapes compared in this thesis differ in writing and storing, while retrieval is held the same.
+
+\subsection{Unstructured Memory}
+Unstructured memory keeps information as free text. The most common form in practice is a Markdown file of notes, one fact or instruction per line, which the agent reads at the start of a session and updates at the end. Its advantages are that it needs no schema, a person can read and edit it in any text editor, and it can hold any kind of information. Its weakness is that updates are implicit: to change a fact, the agent must find the old line and rewrite it. If the agent rewrites the whole file each time, the cost of every write grows with the size of the file.
+
+\subsection{Structured Memory}
+Structured memory keeps information as records with a fixed form. In this thesis a record is a triple of subject, attribute and value, for example (\textit{maria}, \textit{office}, \textit{Room 204}). The pair of subject and attribute acts as a key. When a new value arrives for an existing key, the store overwrites the old value instead of adding a second record. This makes updates explicit and keeps memory free of contradictions, as long as the agent extracts the same key both times. The cost of a write depends on the new information and on the list of existing keys, not on the full contents of memory.
+
+\subsection{Retrieval and Token Budget}
+Retrieval is the step that chooses which stored content is shown to the model when it answers. Because the context window is limited and costly, retrieval usually works under a token budget: a fixed maximum number of tokens of memory that may be included in the prompt. If the whole memory fits, it is all included. If not, the retrieval policy must rank the stored items and keep the most relevant ones until the budget is filled. The budget therefore controls both cost and the risk of leaving out the fact that is needed.
+
+\subsection{Knowledge Update and Stale Answer}
+A knowledge update happens when a fact that was stated earlier is replaced by a new value, for example when a person moves to a new office. A memory that handles updates correctly will answer with the new value. A stale answer is an answer that gives the old, replaced value. Stale answers are a specific failure of agent memory: the fact was remembered, but the memory did not register that it changed. LongMemEval treats knowledge updates as one of the core abilities of a long-term memory system \cite{wu2025}.
+
+\subsection{Abstention}
+Abstention means answering ``I don't know'' when the requested fact was never given. A good memory system should abstain when information is missing and answer when it is present. Abstaining on a question whose answer is in the retrieved memory is an error, just as inventing an answer to an unanswerable question is an error. LongMemEval includes abstention questions for this reason \cite{wu2025}.
+
+\section{Related Work}
+
+This section reviews the main lines of research that bear on the comparison: proposed memory architectures, production memory layers, benchmarks, studies of long-context use, retrieval-augmented generation, LLM-based evaluation, and current developer practice.
+
+\subsection{Memory Architectures for LLM Agents}
+MemGPT \cite{packer2023} treats the context window like the main memory of an operating system. The model manages a small working context and moves information to and from larger external stores through function calls, similar to paging between memory and disk. This lets the agent work with far more information than fits in one window. The design shows that the model itself can decide what to save, but the write decisions are made by the model at run time and their quality depends on the model.
+
+Generative Agents \cite{park2023} gave simulated characters a memory stream: a time-ordered log of observations in natural language. To retrieve, the system scores each entry by recency, importance and relevance to the current situation. Periodically the agent writes higher-level reflections that summarise many entries. The work shows how far a plain text log can go when combined with good retrieval, and it is close in spirit to the Markdown file arm of this thesis.
+
+CoALA (Cognitive Architectures for Language Agents) \cite{sumers2024} offers a framework for describing agents rather than a new system. It separates working memory from long-term memories that hold episodes, facts (semantic memory) and skills (procedural memory), and it describes the actions an agent can take to read and write each one. In CoALA's terms, both arms in this thesis are forms of semantic memory, and they differ in the write action.
+
+A-MEM \cite{xu2025} organises memory as a network of notes, inspired by the Zettelkasten method. Each new memory becomes a note with keywords, tags and a description, and the system links it to related notes and can update older notes when new information arrives. MemoryBank \cite{zhong2024} stores conversations and summaries for long-term companionship and adds a forgetting mechanism based on the Ebbinghaus forgetting curve, so that memories fade unless they are recalled. Both systems are richer than the two arms tested here, and both rely on the model to write good memory entries.
+
+\subsection{Production Memory Layers}
+Mem0 \cite{chhikara2025} is a memory layer designed for deployed assistants. It works in two phases. In the extraction phase an LLM reads the latest exchange and proposes candidate facts. In the update phase, for each candidate the system retrieves similar existing memories and the LLM chooses an operation: add a new memory, update an existing one, delete a contradicted one, or do nothing. A graph-based variant stores entities and relations. The authors report that Mem0 answers more accurately than several other memory systems on the LoCoMo benchmark while using far fewer tokens than passing the full conversation. The keyed arm of this thesis follows the same idea in a simpler form: the model extracts records, and records with the same key overwrite each other.
+
+Zep \cite{rasmussen2025} stores memory in a temporal knowledge graph built by its Graphiti engine. Facts are edges between entities, and each edge keeps the time when it was valid, so the system can tell when one fact replaced another. Zep reports strong results on LongMemEval, especially on questions that need reasoning over time. Both Mem0 and Zep are complete systems with their own retrieval, so their published results mix the effect of memory shape with the effect of retrieval and prompting.
+
+\subsection{Memory Benchmarks}
+LongMemEval \cite{wu2025} tests chat assistants on 500 questions placed in long histories of user sessions. It covers five abilities: extracting information, reasoning across sessions, temporal reasoning, knowledge updates, and abstention. The authors found that commercial assistants and long-context models lose a large share of their accuracy as the history grows, and they propose design choices for memory systems such as splitting sessions into rounds and adding time information. LoCoMo \cite{maharana2024} provides very long conversations between two agents, with hundreds of turns over many sessions, and tests question answering, event summarisation and dialogue generation. It found that long-context models and RAG both still fall well short of human performance.
+
+These benchmarks measure how well whole systems remember. They do not hold the model, prompt and retrieval constant while changing only the memory shape, and none of them compares a plain memory file with a keyed store. This is the gap the present thesis addresses.
+
+\subsection{Long-Context Limits}
+One answer to the memory problem is to keep everything in a very long context. Liu et al. \cite{liu2024} showed why this is not enough. In multi-document question answering and key-value retrieval tasks, model accuracy was highest when the relevant information was at the beginning or end of the input and dropped clearly when it was in the middle, forming a U-shaped curve. Performance could even fall below the level achieved with no documents at all. This supports the use of external memory with selective retrieval, and it is one reason the experiments in this thesis place memory under a fixed token budget.
+
+\subsection{Retrieval-Augmented Generation}
+Retrieval-augmented generation (RAG) \cite{lewis2020} combines a generator model with a retriever over an external index. For each query the retriever finds relevant passages, which are passed to the generator together with the question. The original work used a dense retriever over Wikipedia and showed gains on knowledge-intensive tasks, along with the practical benefit that knowledge can be changed by editing the index rather than retraining the model. Agent memory can be seen as RAG over the agent's own history. The difference is that the agent also writes the index, so the quality of writing becomes as important as the quality of retrieval.
+
+\subsection{Evaluation with LLM Judges}
+Free-form answers are hard to score automatically, because a correct answer can be phrased in many ways. Zheng et al. \cite{zheng2023} studied the use of strong LLMs as judges. They found that GPT-4 as a judge agreed with human preferences about as often as humans agree with each other, above 80\%, but also documented biases: a preference for the first answer shown, for longer answers, and for the judge's own outputs. Their conclusion is that LLM judges are useful but need checks against human judgement. The same concern applies to simpler automatic scorers: a strict string match can reject correct answers that are phrased differently. This thesis therefore reports both an automatic score and a manual check of it.
+
+\subsection{Developer Practice}
+In everyday development, agent memory often takes the simplest possible form. AGENTS.md is an open format for a Markdown file placed in a code repository to tell coding agents how to build, test and follow the project's conventions \cite{agentsmd}. Editors such as Cursor support similar project rules files that are added to the model's context \cite{cursor}. These files are written by people and agents alike and are read in full. They show that a Markdown file is a natural default, which makes it important to know where its limits lie.
+
+\subsection{Research Gap}
+The review leads to the following gap:
+\begin{itemize}
+\item Memory architectures and production layers use either free-text or structured memory, but their published evaluations compare whole systems, so the effect of the memory shape alone is not known.
+\item Memory benchmarks such as LongMemEval and LoCoMo test knowledge updates and recall, but none compares a Markdown memory file with a keyed store under the same model, prompt, retrieval and budget.
+\item The cost of maintaining memory, especially how write cost grows with memory size, is rarely reported, although it matters for anyone running agents at scale.
+\item The most common developer practice, a single Markdown file, has not been measured against a structured alternative.
+\end{itemize}
+
+\section{Theoretical Framework}
+
+\subsection{Variables}
+The study is built around one manipulated factor and several measured outcomes.
+\begin{itemize}
+\item \textbf{Independent variable:} the memory arm. Arm A is a Markdown file that the model rewrites in full each session. Arm B is a keyed store that the model fills with extracted records, where a repeated key overwrites the old value.
+\item \textbf{Controlled variables:} the memory size $n$ (10, 50 or 100 facts), the retrieval token budget (256 or 1024 tokens), the model, the answer prompt, the retrieval policy and the temperature.
+\item \textbf{Dependent variables:} answer accuracy, stale-answer rate, write cost in tokens, number of failed writes, and prompt tokens per answer.
+\end{itemize}
+
+\subsection{Expected Mechanisms}
+Each hypothesis rests on a mechanism that follows from the definitions in Section~\ref{sec:concepts}.
+
+For recall (H1), a keyed store holds compact records, so more facts fit in a fixed budget and the needed fact is more likely to be retrieved. A Markdown file may hold longer lines with extra words, so fewer facts fit and retrieval may miss the right one when memory is large and the budget is small.
+
+For updates (H2), the keyed store replaces a value by design whenever the model reuses the key. The Markdown arm depends on the model noticing that a new statement contradicts an old line and replacing it during the rewrite. If the model keeps both lines, the answer prompt sees two values and may choose the old one, which produces a stale answer.
+
+For scale (H4), the Markdown arm sends the whole current file to the model on every write and receives the whole updated file back, so write cost should grow roughly in proportion to memory size. The keyed arm sends only the new information and the list of existing keys and receives only the new records, so its write cost should grow much more slowly. A longer file also gives the model more chances to drop or corrupt lines during a rewrite, which could lower accuracy.
+
+\subsection{Mapping Hypotheses to Metrics}
+Table~\ref{tab:hypmetric} links each hypothesis to the metric that tests it and to the outcome that would support it.
+
+\begin{table}[h]\caption{Hypotheses, metrics and supporting outcomes}\label{tab:hypmetric}
+\begin{tabular}{p{1.8cm}p{4.6cm}p{7.2cm}}\toprule
+Hypothesis & Metric & Outcome that supports it\\\midrule
+H1 recall & Accuracy on recall tasks by arm, size and budget & Keyed accuracy higher than Markdown accuracy, most visibly at large $n$ and small budget\\
+H2 updates & Accuracy and stale-answer rate on update tasks & Keyed stale rate lower and accuracy higher than Markdown\\
+H4 scale & Mean write tokens and accuracy as $n$ grows & Markdown write cost growing faster than keyed, and Markdown accuracy falling more\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Chapter Summary}
+This chapter defined the concepts used in the thesis: the agent loop, the context window, external memory and its three operations, unstructured and structured memory, retrieval under a token budget, knowledge updates and stale answers, and abstention. The review covered memory architectures (MemGPT, Generative Agents, CoALA, A-MEM, MemoryBank), production memory layers (Mem0, Zep), memory benchmarks (LongMemEval, LoCoMo), long-context limits, retrieval-augmented generation, LLM judges and developer practice. It showed that no existing study isolates the effect of memory shape while keeping model, prompt, retrieval and budget fixed. The theoretical framework defined the variables and the mechanism behind each hypothesis. Chapter 2 describes how these were turned into a controlled experiment.

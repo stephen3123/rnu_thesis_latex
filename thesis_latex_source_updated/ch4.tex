@@ -1,0 +1,85 @@
+\chapter{Discussion and Recommendations}
+
+This chapter interprets the results of Chapter 3 in the light of the framework and literature from Chapter 1. It discusses each hypothesis, sets out when a Markdown file is enough, analyses the failure cases, gives practical recommendations for developers and states the limitations of the study.
+
+\section{Interpretation of Results}
+
+\subsection{Recall (H1)}
+H1 expected the keyed store to recall facts more accurately because compact records let more facts fit within the budget. The data showed no difference: both arms answered every recall question correctly. The mechanism behind H1 only works when retrieval has to choose between facts and sometimes chooses wrongly. In these runs, the shared retrieval function ranked lines by keyword overlap with the question, and each synthetic question asks about one named person and one attribute. The right line always contained both words, so it always ranked first, and even the smaller budget of 256 tokens was enough to include it. Under these conditions the shape of the memory made no difference to recall.
+
+This does not contradict the literature. Liu et al. \cite{liu2024} found that models struggle to use information placed in the middle of a long context, and LongMemEval \cite{wu2025} found large drops in accuracy over long histories. Both concern contexts of thousands of tokens filled with conversation. Here retrieval placed a short, highly relevant set of lines in a prompt of a few hundred to about 1,500 tokens, which is the setting in which RAG-style approaches work well \cite{lewis2020}. The result shows that, for short and clearly worded facts, a good retrieval step removes the difference between memory shapes.
+
+\subsection{Knowledge Updates (H2)}
+H2 expected the keyed store to handle updates better because a repeated key overwrites the old value, while the Markdown arm depends on the model replacing the old line during a rewrite. The data did not support this. The Markdown arm replaced every updated fact correctly, and the stale-answer rate was 0\% in every condition, including the append ablation, where old and new lines both stay in the file.
+
+Two factors explain this. First, the rewrite prompt states the rule plainly (``replace that line instead of keeping both''), and with at most 100 short bullet lines the model followed it every time. Second, even when an old value remains, the answer prompt tells the model to give the most recent value, and the order of the lines shows which value is newer. The append result shows that the model could resolve the conflict at answer time without any help from the write step. Production systems such as Mem0 and Zep invest heavily in update logic \cite{chhikara2025,rasmussen2025}, and for long, messy histories that work is likely justified. For short, explicit updates of the kind tested here, a capable model handled updates correctly with either memory shape.
+
+The keyed arm's 80\% strict score is worth noting for a different reason. It shows that structured extraction introduces its own risk: the extractor decides how a value is split between attribute and value, and that decision changes the wording of later answers. Here the change was harmless to meaning but enough to fail a strict check. In a system that compares stored values with each other, for example to detect a change, such inconsistent splitting could cause real errors.
+
+\subsection{Scale (H4)}
+H4 combined two predictions: that Markdown write cost would grow faster than keyed write cost, and that Markdown accuracy would fall more as memory grew. The first was clearly supported. The Markdown arm's cost rose about 4.5 times from 10 to 100 facts, close to the tenfold growth in facts once the fixed part of the prompt is taken into account, while the keyed arm's cost rose about 2 times. This matches the mechanism set out in Chapter 1: a full rewrite sends and receives the whole file, so its cost follows memory size, while extraction sends only new information and a key list.
+
+The second prediction was not supported. Accuracy stayed at 100\% for both arms. A longer file gives more chances to drop or corrupt lines during a rewrite, but at 100 facts (a file of roughly 1,500 tokens) the model rewrote it without loss every time and never hit the output limit of 8,192 tokens. The risk of loss is real in principle, and the harness's fallback exists for that reason, but it did not appear within the sizes tested.
+
+The overall picture is that, within the tested range, memory shape affected cost and not accuracy. This is a useful finding for practice, because cost is the factor developers are least likely to measure when they choose a memory design.
+
+\section{When the Markdown File Is Enough}
+The results suggest a simple rule. A Markdown memory file that the model rewrites is enough when:
+\begin{itemize}
+\item memory holds up to roughly 100 short facts;
+\item facts are stated clearly and updates are explicit;
+\item a person benefits from being able to read and edit the memory directly;
+\item the agent writes to memory rarely enough that the growing write cost does not matter.
+\end{itemize}
+
+At 100 facts a Markdown write cost about 1,600 to 1,700 tokens against about 700 for a keyed write. For an assistant that writes once per session and has a few hundred sessions, this difference is small. For an agent that writes after every turn, or a service that maintains memory for many users, the cost grows with both the number of writes and the size of each memory, and the keyed store becomes the cheaper design well before any accuracy problem appears. If the trend in Table~\ref{tab:writecost} continued at about 14 tokens per fact, a Markdown memory of 1,000 facts would cost roughly 14,000 tokens, input and output together, for every write, against a few thousand for a keyed write.
+
+The append ablation adds a further point. A file that is only appended to, with no model call, was as accurate as the rewritten file in these tasks and nearly free to write. Its drawback is that it never shrinks: every update adds a line, so the file grows with the number of statements rather than the number of facts, and retrieval must sort out old and new values every time. It is a reasonable choice for small memories and a poor one for memories that change often over a long time.
+
+\section{Failure Analysis}
+
+\subsection{Bad Extraction in the Keyed Arm}
+In task \texttt{syn-updates-n50-2} the session stated that Dmitri's gym locker had changed to locker 599. The keyed extractor stored the value as the bare number ``599'', without the word ``locker''. The number is correct, but the label that the expected answer contains was no longer part of the value. At answer time the model answered ``Dmitri's gym locker is 599.'' The answer is right, but the scorer expected the phrase ``locker 599''. The same thing happened in \texttt{syn-updates-n100-1} with Hana's locker 295, and both cases repeated identically in both runs and at both budgets.
+
+This failure is instructive because it comes from the freedom the extraction prompt gives the model. The prompt asks for short lowercase subjects and attributes but does not say how to treat a unit or label that belongs with a number. The model made a reasonable choice that changed the surface form of the answer. A schema that defines attributes in advance, or examples in the extraction prompt, would make extraction more consistent.
+
+\subsection{Abstention with the Answer Present}
+In task \texttt{syn-recall-n100-3} at budget 1024, the oracle store held the correct record (P-236), retrieval included it, and the model still answered ``I don't know'' in both repeats. With the larger budget, the prompt contained many records of the same form for many people. The answer prompt tells the model to say ``I don't know'' if the answer is not in memory, and in this case the model applied that rule wrongly. This is the opposite of the failure usually discussed, where a model invents an answer, and it shows that a strict abstention instruction can cost correct answers when the context is crowded. A larger budget is not always better: the same question was answered correctly at budget 256, where the prompt held fewer competing records.
+
+\subsection{Missed Replacement}
+No missed replacement occurred in any Markdown run: the model never kept an outdated line alongside a new one in a way that led to a stale answer. The harness was built to detect this failure, and its absence is itself a result. It shows that, for short explicit updates, the replacement instruction in the rewrite prompt was enough.
+
+\section{Practical Recommendations}
+Based on the results, the following recommendations are made for developers choosing a memory design for an LLM agent.
+
+\textbf{Recommendation 1. Start with a Markdown file for small memories.} If an agent's memory will stay below about 100 short facts, a Markdown file rewritten by the model gives the same accuracy as a keyed store, needs no database or schema, and can be read and corrected by a person. For project instructions and user preferences of the kind kept in AGENTS.md files \cite{agentsmd}, this is the sensible default.
+
+\textbf{Recommendation 2. Measure write cost, not only accuracy.} The difference between the designs appeared only in write cost, which grew more than twice as fast for the Markdown file. Developers should log tokens per write as memory grows and switch to an incremental design before the full rewrite becomes expensive. Because a full rewrite returns the whole file, its output also grows with memory and will eventually approach the model's output limit.
+
+\textbf{Recommendation 3. Use a keyed store when memory is large or written often.} When memory holds hundreds of facts, or when the agent writes after every turn or for many users, extraction into keyed records keeps write cost close to flat and avoids the risk of losing lines during a long rewrite.
+
+\textbf{Recommendation 4. Constrain extraction with a schema or examples.} The keyed arm's only errors came from inconsistent splitting of a value between attribute and value. A fixed list of attributes, or a few examples in the extraction prompt, would make records consistent and make later comparison of values reliable.
+
+\textbf{Recommendation 5. Keep the retrieval budget tight.} The budget, not the memory shape, decided the size of the answer prompt, and the larger budget produced the only genuine error by crowding the context with similar records. A smaller budget that still contains the needed fact is cheaper and, in this case, more accurate.
+
+\textbf{Recommendation 6. Check automatic scores by hand before drawing conclusions.} A strict scorer marked 9 correct answers as wrong and turned an equal result into an apparent 20-point gap on updates. Anyone comparing memory designs should read the answers their scorer rejects, and report both the automatic and the checked figures, as recommended for LLM judges by Zheng et al. \cite{zheng2023}.
+
+\section{Limitations}
+The results hold within the conditions tested, and several limits should be kept in mind when applying them.
+
+\textbf{One model.} All runs used Amazon Nova 2 Lite instead of the planned Claude Haiku 4.5. A weaker model might fail more often at full rewrites, and a stronger one might extract more consistently. The direction of the cost result does not depend on the model, because it follows from how much text each arm sends and receives, but the accuracy results might.
+
+\textbf{Synthetic and short facts.} The tasks used short, uniform facts with explicit updates and questions that named the person and attribute. Real conversations are longer, vaguer and full of indirect references, which would make both writing and retrieval harder and could reveal differences between the arms that did not appear here.
+
+\textbf{Ceiling effect.} Because nearly all cells reached 100\%, the experiment could not detect small differences in accuracy. The absence of a difference means that both arms were good enough for these tasks, not that they are equal in every setting.
+
+\textbf{Memory size.} The largest memory held 100 facts. The cost trend is clear and steady across the three sizes, but accuracy beyond this size was not measured.
+
+\textbf{Repeats and hosted model.} Only two repeats were run, and they were identical. This shows that the model was stable at temperature 0 for these tasks, but a hosted model can change over time, so a later rerun may not give exactly the same answers.
+
+\textbf{Scoring.} The strict scorer was checked by reading every rejected answer and a sample of 20 accepted answers. The sample rules out a high rate of false passes but not a very low one. One append answer could not be read because its log was overwritten.
+
+\textbf{Incomplete Markdown run.} The Markdown main run covered 116 of 120 questions, so two of its cells at $n=100$ rest on 9 questions instead of 10.
+
+\section{Chapter Summary}
+This chapter found that, within the tested range, the shape of memory affected cost but not accuracy. H1 and H2 were not supported because both arms recalled and updated facts perfectly, which is explained by a retrieval step that always found the right line and a rewrite prompt that the model followed reliably. H4 was supported for cost: a full Markdown rewrite grows with memory size, while keyed extraction stays close to flat. The failure analysis traced the keyed arm's strict-score losses to how the extractor split a value and the only genuine error to an abstention in a crowded context. Six recommendations were given, from starting with a Markdown file for small memories to checking automatic scores by hand. The conclusions follow.

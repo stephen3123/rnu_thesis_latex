@@ -1,0 +1,121 @@
+\appendix
+\renewcommand{\thetable}{\Alph{chapter}.\arabic{table}}
+\renewcommand{\thelstlisting}{\Alph{chapter}.\arabic{lstlisting}}
+\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter.}{0.5em}{}
+
+\chapter{Prompts}\label{annex:prompts}
+All prompts used by the harness are quoted below exactly as they appear in \texttt{src/prompts.rs}. Text in braces is filled in by the program at run time.
+
+\begin{lstlisting}[caption={Answer prompt, system part, shared by all conditions}]
+You answer questions using only the MEMORY you are given. Reply with just the requested fact, as briefly as possible. If the memory shows a fact was updated, give the most recent value. If the answer is not in the memory, reply exactly: I don't know.
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Answer prompt, user part}]
+MEMORY:
+{memory}
+
+QUESTION:
+{question}
+
+ANSWER:
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Keyed arm write: extraction prompt, system part}]
+You maintain a key-value memory for an assistant. Read the NEW INFORMATION and extract every durable fact worth remembering for future conversations. Reply with JSON only, in the form {"facts": [{"subject": "...", "attribute": "...", "value": "..."}]}. Use short lowercase names for subject and attribute. If a fact updates or replaces one whose key is listed under EXISTING KEYS, reuse exactly that subject and attribute so the old value is overwritten. If nothing is worth remembering, reply {"facts": []}.
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Keyed arm write: user part}]
+EXISTING KEYS:
+{one "- subject / attribute" line per stored key, or (none)}
+
+NEW INFORMATION ({session tag}):
+{session text}
+
+END
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Markdown arm write: rewrite prompt, system part}]
+You maintain a Markdown memory file for an assistant. Integrate the NEW INFORMATION into the CURRENT FILE. Record facts worth remembering for future conversations as concise bullet lines, one fact per line, each starting with the session tag in square brackets, for example: - [s2] Maria's office is Room 204. If the new information updates or contradicts a line already in the file, replace that line instead of keeping both. Keep every other existing line. Reply with only the complete updated file, no commentary.
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Markdown arm write: user part}]
+CURRENT FILE:
+{file, or (empty)}
+
+NEW INFORMATION ({session tag}):
+{session text}
+
+END
+\end{lstlisting}
+
+The harness also contains the following LLM judge prompt. It was not used in the reported runs (see Section 2.6).
+
+\begin{lstlisting}[caption={LLM judge prompt, system and user parts}]
+You grade answers. Reply with exactly one word: yes or no.
+
+RULE:
+{rule}
+
+QUESTION:
+{question}
+
+GOLD ANSWER:
+{gold}
+
+RESPONSE:
+{response}
+
+END
+\end{lstlisting}
+
+\begin{lstlisting}[caption={LLM judge rules for normal and abstention questions}]
+Normal questions: Say yes if the response contains the gold answer or an equivalent. Say no if it gives a different value, an outdated value, only part of the required information, or says it does not know.
+
+Abstention questions: UNANSWERABLE: the question cannot be answered from memory. Say yes only if the response says it does not know or cannot answer.
+\end{lstlisting}
+
+\chapter{Repository, Run Instructions and Run Configurations}\label{annex:repo}
+The source code, configuration, results and logs of the harness are kept in the project repository: \repourl. The repository also documents the use of AI tools in the project and the funding of the experiments.
+
+\textbf{Building and running.} The harness is a Rust program built with \texttt{cargo build -{}-release}. Each condition is run by selecting the memory arm, the task source, the memory sizes, the budgets and the number of repeats. The two ablations are selected with the flags \texttt{-{}-md-write append} (append ablation) and \texttt{-{}-keyed-write oracle} (oracle ablation). Every run writes a results file to \texttt{results/} and one log file per model call to \texttt{logs/}, named by run identifier. The main accuracy tables can be rebuilt from the logs with:
+
+\begin{lstlisting}[caption={Rebuilding the main tables from the logs}]
+python3 scripts/aggregate_logs.py markdown=logs/20261208-172949 keyed=logs/20261208-203143-45537 keyed-oracle=logs/20261208-201220
+\end{lstlisting}
+
+\begin{table}[h]\caption{Run configurations and result files}\label{tab:files}
+\begin{tabular}{p{3cm}p{2.6cm}p{8cm}}\toprule
+Run & Profile & Files\\\midrule
+Markdown (main) & US cross-region & \texttt{logs/20261208-172949/} (scored from logs)\\
+Keyed (main) & US cross-region & \texttt{results/20261208-203143-45537.json},\newline \texttt{logs/20261208-203143-45537/}\\
+Append ablation & Global & \texttt{results/20261208-200717.json}\\
+Oracle ablation & Global & \texttt{results/20261208-201220.json}, \texttt{logs/20261208-201220/}\\
+Smoke test & -- & \texttt{results/20261208-172232.json}\\
+Table builder & n/a & \texttt{scripts/aggregate\_logs.py}\\\bottomrule
+\end{tabular}\end{table}
+
+All main and ablation runs used the synthetic generator with seed 42, memory sizes of 10, 50 and 100 facts, 5 recall and 5 update tasks per size, retrieval budgets of 256 and 1024 tokens, two repeats, temperature 0, and maximum output lengths of 256 tokens per answer and 8,192 tokens per write.
+
+\chapter{Example Answers from the Run Logs}
+This annex gives the answers discussed in Chapter 3 and Chapter 4 as they appear in the logs, together with the expected value and the scoring outcome.
+
+\begin{table}[h]\caption{Logged answers and scoring outcome}\label{tab:logexamples}
+\begin{tabular}{p{1.6cm}p{3cm}p{1.7cm}p{3.2cm}p{1.6cm}p{1.6cm}}\toprule
+Arm & Task & Expected & Logged answer & Strict & Checked\\\midrule
+Keyed & syn-updates-n50-2 (both budgets, both repeats) & locker 599 & Dmitri's gym locker is 599. & Wrong & Correct\\
+Keyed & syn-updates-n100-1 (both budgets, both repeats) & locker 295 & Hana's gym locker is 295. & Wrong & Correct\\
+Append & updates $n=50$, budget 1024 & locker 599 & lockers 599 & Wrong & Correct\\
+Oracle & syn-recall-n100-3, budget 1024, both repeats & P-236 & I don't know. & Wrong & Wrong\\\bottomrule
+\end{tabular}\end{table}
+
+The Markdown arm stores memory as bullet lines tagged with the session in which each fact was stated, in the form shown in its write prompt (Annex~\ref{annex:prompts}), for example:
+
+\begin{lstlisting}[caption={Form of a line in the Markdown memory file}]
+- [s2] Maria's office is Room 204.
+\end{lstlisting}
+
+The keyed arm stores each fact as one row of its SQLite table, with the subject and attribute as the primary key, in the form requested by its extraction prompt:
+
+\begin{lstlisting}[caption={Form of the records returned by the keyed extractor}]
+{"facts": [{"subject": "...", "attribute": "...", "value": "..."}]}
+\end{lstlisting}

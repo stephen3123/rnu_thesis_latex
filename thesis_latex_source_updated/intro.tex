@@ -1,0 +1,58 @@
+\chapter*{Introduction}\addcontentsline{toc}{chapter}{Introduction}
+
+\noindent\textbf{Topicality of the problem:} Large language models are increasingly used as agents: programs that read a task, call tools, observe the results and decide what to do next \cite{yao2023,wang2024}. Every model call, however, sees only what fits in its context window, and nothing carries over once a session ends. An assistant that learned a user's office number on Monday has no way of knowing it on Tuesday unless something outside the model kept it. For this reason almost every agent framework now adds some form of external memory \cite{zhang2024}.
+
+In practice two shapes of external memory are common. The first is a plain text file, usually Markdown, that the agent reads at the start of a session and rewrites at the end. Coding agents use this pattern through files such as AGENTS.md \cite{agentsmd} and project rules files \cite{cursor}. The second is a structured store, in which facts are extracted from the conversation and saved as records with keys, so that a new value for the same key replaces the old one. Production memory layers such as Mem0 \cite{chhikara2025} and Zep \cite{rasmussen2025} follow this pattern. The file is simple, transparent and easy for a person to edit. The structured store promises cleaner updates and lower cost as memory grows. Developers choosing between them today have to rely on intuition, because published memory benchmarks compare full memory systems against each other and against long-context baselines, but do not isolate the effect of the memory shape itself \cite{wu2025,maharana2024}.
+
+\textbf{Research problem:} There is little measured evidence on when a simple Markdown memory file is enough for an LLM agent and when a structured keyed store gives a real advantage in accuracy, handling of updated facts, or cost.
+
+\textbf{Aim of the study:} The aim of the study is to compare a Markdown file memory and a structured keyed memory for LLM agents under controlled conditions, measuring answer accuracy, stale-answer rate and write cost as memory size grows, and to derive practical guidance for developers.
+
+\textbf{Object of the study:} External memory of LLM-based agents.
+
+\textbf{Subject of the study:} The effect of memory shape (an LLM-maintained Markdown file versus an LLM-populated keyed store) on recall accuracy, knowledge-update accuracy, stale answers and write cost at different memory sizes and retrieval budgets.
+
+\textbf{Tasks of the study:}
+\begin{enumerate}
+\item Review the literature on LLM agent memory architectures, production memory layers, memory benchmarks, long-context limits, retrieval-augmented generation and LLM-based evaluation.
+\item Design a benchmark harness in which the two memory shapes differ only in how memory is written and stored, while the model, answer prompt, retrieval policy and token budget are held constant.
+\item Implement the harness, including both memory arms, a synthetic task generator, a strict scorer and per-call logging.
+\item Run the experiments on a hosted model for both memory arms and two ablation conditions across three memory sizes and two retrieval budgets.
+\item Analyse accuracy, stale-answer rate, write cost and prompt size, and check the scorer by reading the answers it marked wrong and a random sample of answers it marked correct.
+\item Interpret the results, test the hypotheses and formulate practical recommendations for developers choosing an agent memory design.
+\end{enumerate}
+
+The correspondence between the research tasks and the thesis chapters is presented in Table~\ref{tab:tasks}.
+
+\begin{table}[h]\centering
+\renewcommand{\thetable}{1}
+\captionsetup{justification=raggedright}
+\caption{Correspondence of research tasks to thesis chapters}\label{tab:tasks}
+\begin{tabular}{p{10.5cm}l}\toprule
+Research task & Thesis chapter\\\midrule
+Task 1: Literature review on agent memory and evaluation & Chapter 1\\
+Task 2: Design of a fair benchmark harness & Chapter 2\\
+Task 3: Implementation of the harness & Chapter 2\\
+Task 4: Experimental runs & Chapter 3\\
+Task 5: Analysis and scorer check & Chapter 3\\
+Task 6: Hypothesis testing and recommendations & Chapter 4\\\bottomrule
+\end{tabular}\end{table}
+\addtocounter{table}{-1}
+
+\textbf{Hypotheses:}
+The approved topic of this thesis listed five hypotheses, H1 to H5. This thesis tests H1, H2 and H4, which are stated below. H3 and H5 were not tested; this change is recorded in Section 2.7.
+\begin{enumerate}[label=H\arabic*.]
+\item For facts that are stated once and never changed, a structured keyed store gives higher recall accuracy than a Markdown file at the same retrieval budget.
+\item After a fact is updated, a structured keyed store gives fewer stale answers and higher update accuracy than a Markdown file, because a new value for an existing key overwrites the old one.
+\setcounter{enumi}{3}\item As memory grows, the write cost of a Markdown file grows faster than that of a keyed store, and the accuracy of the Markdown file falls more.
+\end{enumerate}
+
+\textbf{Research methods:} The study applies a literature review, a controlled experimental benchmark with one manipulated factor (the memory arm), quantitative comparison of accuracy, stale-answer rate and token cost, and a manual check of the automatic scorer.
+
+\textbf{Limitations:} The experiments use one model (Amazon Nova 2 Lite) through a hosted API, whose outputs cannot be guaranteed to be reproducible bit for bit. The tasks come from a seeded synthetic generator of personal facts. Memory sizes go up to 100 facts. These choices keep the comparison controlled and affordable, but they limit how far the results can be generalised to other models, longer memories and free-form conversation.
+
+\textbf{Conflict of interest:} The author is a co-founder of Enkeon, a commercial memory product for AI agents. Because this thesis compares memory designs for AI agents, this relationship is disclosed here. The use of AI tools and the funding of the experiments are documented in the project repository listed in Annex~\ref{annex:repo}.
+
+\textbf{Approbation of the study:} The research findings are presented during the Bachelor's thesis defence at Riga Nordic University in 2026.
+
+\textbf{Structure of the thesis:} Chapter 1 defines the key concepts, reviews related work and sets out the theoretical framework. Chapter 2 describes the research design, the harness, the memory arms, fairness controls, datasets, scoring and setup. Chapter 3 presents the experimental results and the check of the scorer. Chapter 4 interprets the results, analyses failure cases, gives recommendations and discusses limitations. The Conclusions summarise the outcome of each task and hypothesis.

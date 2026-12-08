@@ -1,0 +1,155 @@
+\chapter{Experimental Results}
+
+This chapter reports the results of the runs described in Chapter 2. It presents accuracy for recall and update tasks, write cost as memory grows, prompt size, the ablations, failed writes and cost, the error cases and the manual check of the scorer, and finally a summary of the hypothesis tests. Every number comes from the results and log files listed in Annex~\ref{annex:repo}.
+
+\section{Overview of Accuracy}
+Table~\ref{tab:accuracy} shows accuracy under the strict scorer for every condition, task family and memory size, at both retrieval budgets.
+
+\begin{table}[h]\caption{Accuracy (\%) under strict scoring, budget 256 / 1024 tokens}\label{tab:accuracy}
+\begin{tabular}{llcccc}\toprule
+Family & $n$ & Markdown & Keyed & Append & Oracle\\\midrule
+Recall  & 10  & 100 / 100 & 100 / 100 & 100 / 100 & 100 / 100\\
+Recall  & 50  & 100 / 100 & 100 / 100 & 100 / 100 & 100 / 100\\
+Recall  & 100 & 100 / 100$^{*}$ & 100 / 100 & 100 / 100 & 100 / 80\\
+Updates & 10  & 100 / 100 & 100 / 100 & 100 / 100 & 100 / 100\\
+Updates & 50  & 100 / 100 & 80 / 80 & 100 / 80 & 100 / 100\\
+Updates & 100 & 100 / 100$^{*}$ & 80 / 80 & 100 / 100 & 100 / 100\\\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize Each cell holds 10 questions (5 tasks $\times$ 2 repeats); $^{*}$ 9 questions (see Section 2.7).}
+\end{table}
+
+Three features stand out. First, most cells are at 100\%. Second, the only cells below 100\% are four keyed cells on update tasks at $n=50$ and $n=100$, one append cell on updates at $n=50$ with the larger budget, and one oracle cell on recall at $n=100$ with the larger budget. Third, the two repeats gave identical answers in every cell, so the standard deviation across repeats is 0.0 throughout. At temperature 0 the model was deterministic in practice for these tasks.
+
+Across all questions, the Markdown arm answered 116 of 116 correctly (100\%), the keyed arm 112 of 120 (93.3\%), the append ablation 118 of 120 (98.3\%) and the oracle ablation 118 of 120 (98.3\%) under strict scoring.
+
+\section{Recall (H1)}
+On recall tasks both main arms reached 100\% accuracy at every memory size and at both budgets. The keyed store did not answer more accurately than the Markdown file in any cell. The append ablation also reached 100\% on every recall cell.
+
+The oracle condition, which had perfect records, scored 80\% at $n=100$ with the 1024-token budget. Section~\ref{sec:errors} shows that this was caused by the model refusing to answer when the correct record was present, not by missing information.
+
+Because every main-arm cell is at the maximum, the recall tasks did not separate the two arms. This is a ceiling effect: with up to 100 short facts and a budget of at least 256 tokens, the needed fact was always retrieved and the model always used it, whichever memory shape held it.
+
+\section{Knowledge Updates (H2)}
+On update tasks the Markdown arm reached 100\% at every size and budget. The keyed arm reached 100\% at $n=10$ and 80\% at $n=50$ and $n=100$, at both budgets.
+
+The stale-answer rate was 0\% in every cell of every condition. Neither arm ever answered with a value that had been replaced. The Markdown arm, which depends on the model replacing the old line during a rewrite, did so correctly in every update task. The keyed arm's lower strict score was therefore not caused by outdated values. Its cause is shown in Section~\ref{sec:errors}.
+
+\section{Scale and Write Cost (H4)}
+Table~\ref{tab:writecost} shows the mean number of tokens per write call, and Figure~\ref{fig:writecost} plots the two main arms against memory size.
+
+\begin{table}[h]\caption{Mean tokens per write by memory size}\label{tab:writecost}
+\begin{tabular}{rcccccc}\toprule
+$n$ & \multicolumn{2}{c}{Markdown} & \multicolumn{2}{c}{Keyed} & Append & Oracle\\
+ & recall & updates & recall & updates & & \\\midrule
+10  & 354   & 384   & 359 & 330 & 38--52 & 26--36\\
+50  & 921   & 993   & 508 & 513 & 49--52 & 34--36\\
+100 & 1,594 & 1,705 & 687 & 697 & 51--53 & 35--36\\\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize Markdown and Keyed: total tokens (input and output together) reported by Bedrock per write call. Append and Oracle make no model call; their figures are the harness estimate (about 4 characters per token) of the text stored.}
+\end{table}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}
+\begin{axis}[width=12.5cm,height=7cm,xlabel={Memory size $n$ (facts)},ylabel={Mean tokens per write},
+  xtick={10,50,100},ymin=0,ymax=1900,legend pos=north west,grid=major,legend cell align=left,
+  legend style={font=\small}]
+\addplot[mark=*,thick] coordinates {(10,354)(50,921)(100,1594)};\addlegendentry{Markdown, recall}
+\addplot[mark=*,thick,dashed] coordinates {(10,384)(50,993)(100,1705)};\addlegendentry{Markdown, updates}
+\addplot[mark=square*,thick,blue] coordinates {(10,359)(50,508)(100,687)};\addlegendentry{Keyed, recall}
+\addplot[mark=square*,thick,blue,dashed] coordinates {(10,330)(50,513)(100,697)};\addlegendentry{Keyed, updates}
+\end{axis}\end{tikzpicture}
+\caption{Write cost versus memory size for the two main memory arms}\label{fig:writecost}
+\end{figure}
+
+At $n=10$ the two arms cost about the same: 354 and 384 tokens per write for Markdown, 359 and 330 for keyed. The keyed prompt carries a longer fixed instruction, which offsets the small size of the memory at this point. As memory grows the arms separate clearly. From $n=10$ to $n=100$ the Markdown write cost grew by a factor of 4.50 on recall tasks and 4.44 on update tasks, while the keyed write cost grew by a factor of 1.91 and 2.11. At $n=100$ a Markdown write cost 2.3 to 2.4 times as much as a keyed write.
+
+Put another way, each additional fact in memory added about 14 tokens to every Markdown write ($(1594-354)/90$) but only about 4 tokens to every keyed write ($(687-359)/90$). The Markdown arm sends the whole file to the model and receives the whole file back, so its cost tracks memory size. The keyed arm sends only the list of existing keys, which grows more slowly, and receives only the new records.
+
+Accuracy did not fall for either arm as memory grew. Up to $n=100$, larger memory made the Markdown file more expensive to maintain, but not less accurate.
+
+\section{Prompt Tokens per Answer}
+Table~\ref{tab:prompttokens} shows the size of the answer prompt at $n=100$.
+
+\begin{table}[h]\caption{Prompt tokens per answer at $n=100$}\label{tab:prompttokens}
+\begin{tabular}{lcc}\toprule
+Condition & Budget 256 & Budget 1024\\\midrule
+Markdown & 424 & 1,367\\
+Keyed & $\approx$470 & $\approx$1,555\\
+Append & 423--426 & 1,362--1,368\\
+Oracle & $\approx$460 & $\approx$1,525\\\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize Markdown: computed from its question logs. Append: from its results file. Keyed and Oracle: from their results files, rounded. Markdown at smaller sizes: $n=10$, 255 at both budgets; $n=50$, 428 at budget 256 and 832 at budget 1024.}
+\end{table}
+
+The retrieval budget, not the memory arm, decided the size of the answer prompt. At budget 256 all conditions used roughly 420 to 470 tokens. At budget 1024 they used roughly 1,360 to 1,560 tokens. The small differences come from how many lines of each kind fit within the budget. At $n=10$ the whole Markdown memory fit within either budget, which is why the prompt size was the same, 255 tokens, at both. The cost of answering a question was therefore almost the same for every arm, and the difference in total cost between the arms lies entirely in the write step.
+
+\section{Ablations}
+The append ablation, which simply adds each session's text to the file without any model call, reached 100\% on all recall cells and on all update cells except $n=50$ at budget 1024 (80\% strict). Since the stale-answer rate was 0\% here too, keeping both the old and the new line in the file did not mislead the model: the answer prompt asks for the most recent value, and the model picked the later one each time. The append file also cost almost nothing to write (about 50 tokens of stored text per session) because no model call is involved.
+
+The oracle ablation, which stores perfect records, reached 100\% on every cell except recall at $n=100$ with budget 1024 (80\%). Its error is a model refusal, discussed below. On update tasks the oracle reached 100\% where the keyed arm reached 80\% under strict scoring, which points to the extraction step as the source of the keyed arm's lower score.
+
+\section{Failed Writes and Cost}
+No write failed in any final run. The Markdown arm never produced a cut-off, empty or refused rewrite, so its append fallback was never used. The keyed arm never returned invalid JSON. The fallback and failure counters were therefore present in the harness but not triggered.
+
+All runs together, including the smoke test and the repeated attempts described in Section 2.7, used about 4,080 model calls. The cost estimated from token counts at list prices was USD 2.24. The amount billed by AWS for the runs was USD 9.
+
+\section{Error Cases}\label{sec:errors}
+Table~\ref{tab:errors} lists every distinct answer the strict scorer marked wrong, taken from the logs.
+
+\begin{table}[h]\caption{Error cases from the run logs}\label{tab:errors}
+\begin{tabular}{p{1.6cm}p{2.7cm}p{1.6cm}p{2.7cm}p{4.3cm}}\toprule
+Condition & Task & Expected & Model answer & Cause\\\midrule
+Keyed & syn-updates-n50-2 & locker 599 & Dmitri's gym locker is 599. & Extractor stored ``599'' without the word ``locker''; strict scorer needs the whole phrase\\
+Keyed & syn-updates-n100-1 & locker 295 & Hana's gym locker is 295. & Same as above\\
+Oracle & syn-recall-n100-3 (budget 1024) & P-236 & I don't know. & Correct record was in the retrieved context; model abstained\\
+Append & updates $n=50$ (budget 1024) & locker 599 & ``lockers 599'' (1 of 2 recovered) & Plural form fails the strict match; second answer in an overwritten log file\\\bottomrule
+\end{tabular}\end{table}
+
+The two keyed cases failed in both repeats and at both budgets, which produced the 8 wrong answers and the 80\% cells. In both, the extraction step stored the value as the bare number (``599'') without the word ``locker''. The model then answered ``Dmitri's gym locker is 599'', which is correct, but the expected phrase was ``locker 599'' and the words are not adjacent in the answer. The same pattern caused the append error: ``lockers 599'' contains the right number and is plainly correct, but the plural does not match ``locker 599''.
+
+The oracle error is of a different kind. The record holding the answer (P-236) was present in the retrieved context, yet the model answered ``I don't know'' in both repeats. At $n=100$ and budget 1024 the context held many similar records, and the model abstained instead of selecting the right one. This is a genuine error by the answering model, not a memory or scoring problem.
+
+\section{Manual Check of the Scorer}
+Every answer marked wrong was read and compared with the expected value. Eleven of the twelve could be recovered from the logs; the twelfth was in the overwritten append log. Table~\ref{tab:handcheck} gives the outcome.
+
+\begin{table}[h]\caption{Manual check of answers marked wrong by the strict scorer}\label{tab:handcheck}
+\begin{tabular}{lccc}\toprule
+Condition & Marked wrong & Correct on reading & Really wrong\\\midrule
+Markdown & 0 & 0 & 0\\
+Keyed & 8 & 8 & 0\\
+Append & 2 (1 recovered) & 1 of 1 recovered & 0 of 1 recovered\\
+Oracle & 2 & 0 & 2\\\bottomrule
+\end{tabular}\end{table}
+
+All 8 keyed answers marked wrong were correct, as was the recovered append answer. The second append answer could not be read, but at temperature 0 with identical repeats elsewhere it is very likely the same as the first. Only the two oracle abstentions were really wrong.
+
+To check for the opposite error, 20 answers were drawn at random (seed 7) from the 346 that the scorer marked correct in the Markdown, keyed and oracle logs. All 20 were correct. No false passes were found in this sample. With a sample of 20, this rules out a high rate of false passes but cannot exclude a low one; by the rule of three, the false-pass rate is below about 15\% with 95\% confidence.
+
+Table~\ref{tab:strictvshand} shows the cells that change when the manual check is applied. All other cells are 100\% under both scorings.
+
+\begin{table}[h]\caption{Accuracy (\%), strict and hand-checked, budget 256 / 1024}\label{tab:strictvshand}
+\begin{tabular}{lrcccccc}\toprule
+ & & \multicolumn{2}{c}{Keyed} & \multicolumn{2}{c}{Append} & \multicolumn{2}{c}{Oracle}\\
+Family & $n$ & strict & checked & strict & checked & strict & checked\\\midrule
+Updates & 50  & 80/80 & 100/100 & 100/80 & 100/90--100 & 100/100 & 100/100\\
+Updates & 100 & 80/80 & 100/100 & 100/100 & 100/100 & 100/100 & 100/100\\
+Recall  & 100 & 100/100 & 100/100 & 100/100 & 100/100 & 100/80 & 100/80\\\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize Append 90--100: the second answer marked wrong could not be recovered from the logs.}
+\end{table}
+
+After the check, the Markdown arm and the keyed arm both reached 100\% on every cell of both task families.
+
+\section{Hypothesis Summary}
+Table~\ref{tab:hypsummary} summarises the outcome for each hypothesis.
+
+\begin{table}[h]\caption{Summary of hypothesis testing}\label{tab:hypsummary}
+\begin{tabular}{p{1.8cm}p{8.6cm}p{3.2cm}}\toprule
+Hypothesis & Evidence & Result\\\midrule
+H1 recall & Both arms 100\% at every size and budget; no difference & Not supported (ceiling effect)\\
+H2 updates & Stale rate 0\% for both arms; keyed 80\% strict but 100\% after manual check; Markdown 100\% & Not supported\\
+H4 scale & Write cost grew 4.4 to 4.5 times for Markdown and 1.9 to 2.1 times for keyed from $n=10$ to $n=100$; no loss of accuracy for either arm & Partly supported (cost part only)\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Chapter Summary}
+Under the conditions tested, the Markdown file and the keyed store were equally accurate. Both reached 100\% on recall at every memory size and budget, neither ever gave a stale answer, and both reached 100\% on updates once the scorer's formatting errors were corrected by hand. The keyed arm's 80\% strict score on updates came from its extraction step storing a bare number that the strict scorer did not accept, not from any failure to update. The one clear difference was cost. The Markdown arm's write cost grew about 4.5 times as memory grew from 10 to 100 facts, while the keyed arm's grew about 2 times, and the answer prompt was the same size for both because the budget controlled it. H1 and H2 were not supported, and H4 was supported for cost but not for accuracy. Chapter 4 interprets these results.

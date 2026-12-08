@@ -1,0 +1,167 @@
+\chapter{Research Methodology}
+
+This chapter describes how the comparison was carried out: the research design, the architecture of the benchmark harness, the two memory arms, the controls that keep the comparison fair, the datasets, the metrics and scoring rules, the experimental setup, and the threats to validity.
+
+\section{Research Design}
+The study is a controlled experiment with one manipulated factor, the memory arm, and repeated runs. All other conditions that could affect the outcome are held constant or varied systematically: the model, the prompts used to answer, the retrieval policy, the temperature, the memory size and the retrieval budget. This allows any difference in outcomes to be attributed to the memory arm rather than to other factors \cite{wohlin2012}.
+
+An experiment was chosen over a survey or case study because the research question is causal and technical. Practitioners can report which memory design they prefer, but they cannot report how accuracy and cost would change if only the memory shape were swapped while everything else stayed the same. That counterfactual can only be observed by building both designs on a shared base and running them on the same tasks. The approach is deductive: the hypotheses were derived from the framework in Chapter 1 and then tested against measured data \cite{saunders2019}.
+
+\section{System Architecture}
+The harness is a single command-line program written in Rust. Its parts and the flow of data between them are shown in Figure~\ref{fig:arch}.
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=0.55cm,
+  box/.style={draw,rounded corners,minimum width=3.4cm,minimum height=0.8cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2.2mm]},thick}]
+\node[box] (src) {Task source\\\footnotesize synthetic.rs};
+\node[box,below=of src] (write) {Write step\\\footnotesize agent.rs};
+\node[box,below left=0.55cm and -0.9cm of write] (md) {Markdown arm\\\footnotesize memory/markdown.rs};
+\node[box,below right=0.55cm and -0.9cm of write] (kv) {Keyed arm\\\footnotesize memory/keyed.rs};
+\node[box,below=1.9cm of write] (ret) {Shared retrieval\\\footnotesize select\_lines, memory/mod.rs};
+\node[box,below=of ret] (ans) {Answer prompt\\\footnotesize prompts.rs, model.rs};
+\node[box,below=of ans] (score) {Scorer\\\footnotesize eval.rs};
+\node[box,below=of score] (res) {Results and logs\\\footnotesize results/, logs/};
+\node[box,right=1.6cm of write] (bed) {AWS Bedrock\\\footnotesize Converse API};
+\draw[arr] (src) -- (write);
+\draw[arr] (write) -- (md);
+\draw[arr] (write) -- (kv);
+\draw[arr] (md) -- (ret);
+\draw[arr] (kv) -- (ret);
+\draw[arr] (ret) -- (ans);
+\draw[arr] (ans) -- (score);
+\draw[arr] (score) -- (res);
+\draw[arr,dashed,<->] (write) -- (bed);
+\draw[arr,dashed,<->] (ans.east) -| (bed.south);
+\end{tikzpicture}
+\caption{Architecture of the benchmark harness}\label{fig:arch}
+\end{figure}
+
+The program starts in \texttt{src/main.rs}, which reads the run configuration and loads the tasks. The agent loop in \texttt{src/agent.rs} then processes each task. A task consists of a sequence of sessions, each containing a few new facts in natural language, followed by one or more questions. For each session the loop passes the new information to the selected memory arm, which updates its stored memory. When the sessions are done, the loop asks the shared retrieval function to select memory content within the token budget, builds the answer prompt, calls the model, scores the answer and writes a log record.
+
+All model calls go through \texttt{src/model.rs}, which uses the AWS Bedrock Converse API \cite{bedrock}. The client sends each request at temperature 0, reads the token counts that Bedrock reports for input and output, retries with adaptive backoff when the service throttles requests, and stops a request that takes longer than 90 seconds. Each call is written to a log file. Write logs store the session text, the model's output and the total number of tokens for the call. Question logs store, among other fields, the number of prompt tokens. These logs are the source of the figures in Chapter 3.
+
+Rust was chosen because it produces a single compiled binary with no runtime dependencies, which makes the harness easy to run the same way on any machine. Its type system catches many errors at compile time, which matters in a program whose output is a set of numbers that cannot easily be checked by eye. Its speed also means that the harness itself adds no measurable delay compared with the model calls \cite{rustbook}.
+
+\section{Memory Arms}
+
+\subsection{Markdown Arm}
+The Markdown arm, implemented in \texttt{src/memory/markdown.rs}, keeps memory as a single Markdown file of bullet lines. In each session the model receives the current file and the new information, and is asked to return the complete updated file. The prompt asks for one fact per line, each line starting with the session tag in square brackets, and tells the model to replace a line when new information updates or contradicts it, while keeping every other line (Annex~\ref{annex:prompts}). The returned text becomes the new file.
+
+A full rewrite can fail. The response may be cut off at the output token limit, it may be empty, or the model may refuse. In any of these cases the arm keeps the previous file and appends the new information as new lines, so that no information is lost. This fallback is counted as a failed write.
+
+\subsection{Keyed Arm}
+The keyed arm, implemented in \texttt{src/memory/keyed.rs}, keeps memory in an SQLite table \cite{sqlite} whose primary key is the pair of subject and attribute. In each session the model receives the new information and the list of keys already stored, and is asked to return a JSON object listing every durable fact as a subject, attribute and value. If a fact updates one whose key is already listed, the model is told to reuse exactly that key. Each record is written with an upsert, so a record with an existing key overwrites the old value. If the response cannot be parsed as JSON, or the model refuses, the write is counted as failed.
+
+For retrieval, each record is rendered as a line of text, so the shared retrieval function sees both memories in the same form.
+
+\subsection{Comparison of the Arms}
+Table~\ref{tab:arms} summarises how the two arms differ. The two arms use different write prompts, and this is part of what is being compared: the shape of the memory and the instruction that produces it come together in practice. The claim of this thesis is therefore about the two memory designs as a whole, not about storage format alone.
+
+\begin{table}[h]\caption{Comparison of the two memory arms}\label{tab:arms}
+\begin{tabular}{p{2.6cm}p{5.6cm}p{5.6cm}}\toprule
+Aspect & Markdown arm & Keyed arm\\\midrule
+Write step & Model rewrites the whole file with the new information & Model extracts JSON records from the new information\\
+Model input & Current file and new information & Existing keys and new information\\
+Update rule & Model must replace the old line during the rewrite & Same key overwrites the old value in the table\\
+Stored form & One Markdown file of bullet lines & SQLite table keyed by subject and attribute\\
+Failure mode & Cut-off, empty or refused rewrite; arm keeps the file and appends & Invalid JSON or refused call; write counted as failed\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Shared Retrieval}
+Both arms are read by the same function, \texttt{select\_lines} in \texttt{src/memory/mod.rs}. If all lines of memory fit within the token budget, all are included. Otherwise each line is scored by its keyword overlap with the question, ties are broken in favour of the newer line, and lines are added in order of score until the budget is full. Using one retrieval function for both arms ensures that differences in results come from what was written, not from how it was read.
+
+\section{Fairness Controls}
+The following controls keep the comparison fair:
+\begin{itemize}
+\item Both arms use the same model, the same answer prompt, the same retrieval function and the same token budget.
+\item Neither arm receives the ground-truth facts in the main conditions. Both must build memory from the same natural-language sessions.
+\item All calls run at temperature 0 with a pinned model identifier, and each configuration is run twice so that variation between runs can be measured.
+\item All prompts are kept in one file, \texttt{src/prompts.rs}, and are quoted in full in Annex~\ref{annex:prompts}.
+\end{itemize}
+
+Two ablation conditions were added to separate the effect of the write step from the effect of the stored form. In the append ablation (\texttt{-{}-md-write append}) the Markdown file is built by simply appending each session's text as new lines, with no model call. This is the most naive file memory possible and shows what the LLM rewrite adds or loses. In the oracle ablation (\texttt{-{}-keyed-write oracle}) the keyed store is filled directly with the ground-truth records, with no model call. This shows the best result a keyed store can reach when extraction is perfect, so any gap between the keyed arm and the oracle can be attributed to extraction errors. The four conditions are listed in Table~\ref{tab:conditions}.
+
+\begin{table}[h]\caption{Experimental conditions}\label{tab:conditions}
+\begin{tabular}{p{3.2cm}p{7cm}p{3.4cm}}\toprule
+Condition & Write step & Purpose\\\midrule
+Markdown (main) & LLM rewrites the whole file each session & Arm A\\
+Keyed (main) & LLM extracts JSON records; same key overwrites & Arm B\\
+Append ablation & Markdown file, new lines appended, no LLM call & Naive file baseline\\
+Oracle ablation & Keyed store given ground-truth records, no LLM call & Perfect-structure ceiling\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Datasets}
+Two sources of tasks were used.
+
+\textbf{Sample tasks.} Eleven hand-written tasks were used only as a smoke test, to confirm that the harness, both arms and the scorer worked end to end before the main runs. Their results are not part of the analysis.
+
+\textbf{Synthetic tasks.} The main tasks come from a seeded generator in \texttt{src/synthetic.rs}. It draws from a population of 40 fictional people, each with 10 attributes such as office room, phone extension, gym locker or project code. Each session states 5 facts, and fresh values are generated for every task so that the model cannot rely on anything it may have seen before. The generator produces two families of tasks. In recall tasks, facts are stated once and a question later asks for one of them. In update tasks, a fact is stated, later changed to a new value in a later session, and the question asks for the current value. The memory size $n$ is the number of facts stated before the question: 10, 50 or 100. All runs used seed 42, so both arms saw exactly the same tasks.
+
+Synthetic data was chosen because it gives exact ground truth, controls memory size precisely, and makes every update explicit. Its weakness is that the facts are short and uniform compared with real conversation, which is discussed in Section~\ref{sec:validity}.
+
+\section{Metrics and Scoring}
+The following metrics were recorded for every condition:
+\begin{itemize}
+\item \textbf{Accuracy:} the share of questions answered correctly.
+\item \textbf{Stale-answer rate:} the share of update questions where the answer contains the old, replaced value.
+\item \textbf{Write cost:} total tokens (input and output together) reported by Bedrock for each write call, averaged per write.
+\item \textbf{Failed writes:} the number of write calls that were cut off, empty, refused or not parseable.
+\item \textbf{Prompt tokens per answer:} the size of the answer prompt, which depends on how much memory retrieval includes.
+\end{itemize}
+
+Answers were scored by the strict scorer in \texttt{src/eval.rs}. Both the answer and the expected value are normalised (lower case, punctuation removed), and the answer counts as correct only if it contains the whole expected phrase. If an update answer contains the old value, it is wrong even if it also contains the new value. For questions whose answer was never given, only an answer saying the model does not know counts as correct. The strict rule makes scoring fully reproducible, but it can reject correct answers that are worded differently.
+
+For this reason the automatic score was checked by hand. Every answer the scorer marked wrong that could be recovered from the logs (11 of 12) was read and compared with the expected value. In addition, 20 answers were drawn at random (seed 7) from those marked correct and read in the same way, to check for false passes. The harness also contains an LLM judge prompt (Annex~\ref{annex:prompts}), but the judge was not used in the reported runs: the manual check covered every disputed answer directly, which made a second automatic scorer unnecessary for a result set of this size.
+
+\section{Experimental Setup}
+Table~\ref{tab:setup} lists the setup used for all reported runs.
+
+\begin{table}[h]\caption{Experimental setup}\label{tab:setup}
+\begin{tabular}{p{4.6cm}p{9cm}}\toprule
+Item & Value\\\midrule
+Model & Amazon Nova 2 Lite on AWS Bedrock\\
+Model ID (main runs) & \texttt{us.amazon.nova-2-lite-v1:0} (us-east-1, US cross-region profile)\\
+Model ID (ablations) & \texttt{global.amazon.nova-2-lite-v1:0} (same model, global routing)\\
+Temperature & 0\\
+Task source & Synthetic generator, seed 42\\
+Memory sizes $n$ & 10, 50, 100 facts\\
+Tasks per family per size & 5 recall and 5 update tasks\\
+Retrieval budgets & 256 and 1024 tokens\\
+Repeats & 2\\
+Scoring & Strict whole-phrase match, checked by hand\\
+Maximum tokens & 256 per answer, 8192 per write\\
+Date of runs & 8 December 2026\\
+Model calls (all attempts) & About 4,080\\
+Cost & USD 9 as billed by AWS (list-price estimate from logged token counts: USD 2.24)\\\bottomrule
+\end{tabular}\end{table}
+
+Each cell of the results therefore contains 10 questions (5 tasks times 2 repeats) for each combination of task family, memory size, budget and condition. The run configurations and the files holding their results are listed in Annex~\ref{annex:repo}.
+
+\textbf{Deviations from the plan.} Several things changed between the planned and the actual runs, and they are reported here so that the results can be read correctly.
+\begin{itemize}
+\item \textbf{Model.} The plan was to use Claude Haiku 4.5. The AWS account had not completed Anthropic's use-case form needed to enable that model, so Amazon Nova 2 Lite was used instead.
+\item \textbf{Repeats.} Two repeats were run instead of three because of the Bedrock quota of 20 requests per minute for this model.
+\item \textbf{Markdown main run.} One request hung before the per-request timeout had been added. The run was stopped and scored from its logs, covering 116 of 120 questions. Two cells at $n=100$ therefore contain 9 questions instead of 10.
+\item \textbf{Keyed main run.} The run completed on its fifth attempt. Earlier attempts stopped on Bedrock throttling at the same request (session 9 of task \texttt{syn-updates-n100-1}).
+\item \textbf{Code changes during the runs.} An extra retry with backoff, the 90-second per-request timeout, counting refused write calls as failed writes instead of stopping the run, and unique run identifiers were added. No write failed in any final run, so these changes did not affect the scores.
+\item \textbf{Routing.} The ablations ran on the global routing profile and the main runs on the US profile. Both serve the same model.
+\item \textbf{Hypotheses.} The approved topic listed five hypotheses. This thesis tests H1 (recall), H2 (updates) and H4 (scale). H3 and H5 were not tested in this thesis.
+\item \textbf{LongMemEval.} The plan included a subset of the LongMemEval benchmark. A loader for it exists in \texttt{src/longmemeval.rs}, but the subset was not run within the time and the Bedrock request quota available, so all reported results come from the synthetic tasks.
+\item \textbf{LLM judge.} The planned LLM judge was not run. The answers marked wrong by the strict scorer were checked by hand instead (Section 2.6).
+\item \textbf{Append ablation logs.} The append run shared a log folder with a parallel run started in the same second, so some of its per-call logs were overwritten. Its results file is complete.
+\end{itemize}
+
+\section{Validity and Ethics}\label{sec:validity}
+
+\textbf{Internal validity.} The main threat is that something other than the memory arm differs between conditions. This was controlled by sharing the model, answer prompt, retrieval function, budget, task set and seed. The write prompts necessarily differ, which is stated openly in Section 2.3. The change of routing profile for the ablations is a minor threat, since both profiles serve the same model.
+
+\textbf{Construct validity.} Accuracy is measured with a strict string match, which may not match what a person would accept as correct. This threat was addressed by the manual check of every answer marked wrong and of a sample marked correct. Write cost is measured with token counts reported by the provider, not estimated, except for the two ablations that make no model call.
+
+\textbf{External validity.} The results come from one model, synthetic facts and memory sizes up to 100 facts. Other models may write memory better or worse, real conversations contain longer and vaguer information, and much larger memories may behave differently. The conclusions are stated within these bounds.
+
+\textbf{Reliability and reproducibility.} The code, prompts, seeds and configurations are fixed and listed in the annexes. A hosted model can still change its outputs between calls even at temperature 0, so the exact answers may not be reproducible bit for bit. Running every configuration twice and reporting the spread between runs addresses this.
+
+\textbf{Ethics.} The study involved no human participants and no personal data. All people and facts in the tasks are fictional and generated by the program. The author's role as a co-founder of Enkeon, a memory product, is disclosed in the Introduction. To limit the effect of this relationship, the hypotheses were written in the project outline before the runs, all prompts are published in Annex~\ref{annex:prompts}, and all results, including those that did not support the hypotheses, are reported in full.
+
+\section{Chapter Summary}
+This chapter described a controlled experiment with the memory arm as the single manipulated factor. The harness runs one agent loop with two memory arms, a Markdown file rewritten by the model and a keyed SQLite store filled by model extraction, read by one shared retrieval function and scored by one strict scorer. Two ablations, a naive append file and an oracle keyed store, separate the effect of the write step from the stored form. Synthetic tasks with exact ground truth were run at three memory sizes and two budgets on Amazon Nova 2 Lite. The automatic scores were checked by hand, and all deviations from the plan were recorded. Chapter 3 presents the results.
