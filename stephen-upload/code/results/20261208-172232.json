@@ -1,0 +1,116 @@
+{
+  "budgets": [
+    512
+  ],
+  "conditions": [
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 512,
+      "correct": 6,
+      "exact": 2,
+      "family": "recall",
+      "group": "sample",
+      "n": 6,
+      "per_repeat": [
+        [
+          6,
+          6
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 17803,
+      "sum_output_tokens": 53,
+      "sum_prompt_tokens": 932,
+      "sum_retrieved_tokens": 180,
+      "sum_write_tokens": 3716,
+      "write_calls": 18,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 512,
+      "correct": 4,
+      "exact": 3,
+      "family": "updates",
+      "group": "sample",
+      "n": 5,
+      "per_repeat": [
+        [
+          4,
+          5
+        ]
+      ],
+      "stale": 1,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 14244,
+      "sum_output_tokens": 39,
+      "sum_prompt_tokens": 641,
+      "sum_retrieved_tokens": 51,
+      "sum_write_tokens": 2022,
+      "write_calls": 10,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 512,
+      "correct": 6,
+      "exact": 0,
+      "family": "recall",
+      "group": "sample",
+      "n": 6,
+      "per_repeat": [
+        [
+          6,
+          6
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 12626,
+      "sum_output_tokens": 61,
+      "sum_prompt_tokens": 920,
+      "sum_retrieved_tokens": 187,
+      "sum_write_tokens": 3723,
+      "write_calls": 18,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 512,
+      "correct": 5,
+      "exact": 0,
+      "family": "updates",
+      "group": "sample",
+      "n": 5,
+      "per_repeat": [
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 13979,
+      "sum_output_tokens": 53,
+      "sum_prompt_tokens": 643,
+      "sum_retrieved_tokens": 57,
+      "sum_write_tokens": 1882,
+      "write_calls": 10,
+      "write_failures": 0
+    }
+  ],
+  "dry_run": false,
+  "judge": "Exact",
+  "judge_model": null,
+  "keyed_write": "Llm",
+  "md_write": "Rewrite",
+  "model": "us.amazon.nova-2-lite-v1:0",
+  "repeats": 1,
+  "run": "20261208-172232",
+  "source": "Sample"
+}

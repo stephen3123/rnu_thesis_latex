@@ -27,5 +27,6 @@ impl RunLogger {
 
 /// A timestamp-based run id, e.g. `20261201-143355`.
 pub fn run_id() -> String {
-    chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string()
+    // pid suffix: two runs started in the same second must not share a log folder
+    format!("{}-{}", chrono::Utc::now().format("%Y%m%d-%H%M%S"), std::process::id())
 }

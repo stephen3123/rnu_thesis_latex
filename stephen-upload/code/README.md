@@ -142,12 +142,29 @@ retired. We pin the model id, log every raw exchange and report variance across
 repeats. The thesis states this limitation. Dry-run token counts are
 estimates (~4 characters per token); real runs use Bedrock's reported usage.
 
+## Thesis runs
+
+All results reported in the thesis come from these runs:
+
+- Model: `us.amazon.nova-2-lite-v1:0` (Amazon Nova 2 Lite on Amazon Bedrock), temperature 0.
+- Settings: `--source synthetic --seed 42 --sizes 10,50,100 --synthetic-tasks 5 --budgets 256,1024 --repeats 2`.
+- Result files are in `results/`. The per-call logs of the main and oracle runs are in `logs.zip`; unzip it to get `logs/<run_id>/`.
+- Rebuild the main tables from the logs:
+
+```
+unzip logs.zip
+python3 scripts/aggregate_logs.py markdown=logs/20261208-172949 keyed=logs/20261208-203143-45537 keyed-oracle=logs/20261208-201220
+```
+
+Bedrock throttled requests at 20 per minute. The client retries throttled calls with backoff and a 90 s per-attempt timeout; a write that still fails is counted in `wfail` and the run continues. The Markdown main run stopped before writing its results file, so it is scored from its logs.
+
+## Development and funding
+
+The harness was written with the help of an AI coding assistant (Claude), and the thesis states this. The experiments ran on an AWS account provided by a project contributor; the billed Bedrock cost was about USD 9.
+
 ## Conflict of interest
 
-The author co-founds Enkeon, a persistent-memory product for AI agents. As
-agreed with the supervisor: Enkeon is not an arm, only open-source storage is
-used, hypotheses and controls are fixed before any test run, and the conflict
-is declared in the thesis text.
+A contributor to this project co-founds Enkeon, a persistent-memory product for AI agents. As agreed with the supervisor: Enkeon is not an arm, only open-source storage is used, hypotheses and controls are fixed before any test run, and the conflict is declared in the thesis text.
 
 ## Layout
 
@@ -171,4 +188,8 @@ src/
 data/
   recall.jsonl, updates.jsonl   sample tasks
   longmemeval_fixture.json      test fixture (not real data)
+scripts/
+  aggregate_logs.py             rebuilds the thesis tables from the logs
+results/                        result files of the thesis runs
+logs.zip                        per-call logs of the thesis runs
 ```

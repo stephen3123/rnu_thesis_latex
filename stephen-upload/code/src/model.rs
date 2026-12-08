@@ -80,6 +80,14 @@ impl BedrockClient {
     async fn new(region: &str, model_id: &str) -> Self {
         let conf = aws_config::defaults(aws_config::BehaviorVersion::latest())
             .region(aws_config::Region::new(region.to_string()))
+            // Bedrock throttles bursts; adaptive retry backs off and rate-limits.
+            .retry_config(aws_config::retry::RetryConfig::adaptive().with_max_attempts(40).with_max_backoff(std::time::Duration::from_secs(30)))
+            // A hung request is cut off and retried instead of stalling the run.
+            .timeout_config(
+                aws_config::timeout::TimeoutConfig::builder()
+                    .operation_attempt_timeout(std::time::Duration::from_secs(90))
+                    .build(),
+            )
             .load()
             .await;
         Self {
@@ -102,16 +110,28 @@ impl BedrockClient {
             .temperature(0.0)
             .build();
 
-        let resp = self
-            .client
-            .converse()
-            .model_id(&self.model_id)
-            .messages(message)
-            .system(SystemContentBlock::Text(system.to_string()))
-            .inference_config(inference)
-            .send()
-            .await
-            .context("bedrock converse request failed")?;
+        // The SDK's own retries can run out on a long run; wait out throttling
+        // a few more times before giving up on this one call.
+        let mut attempt = 0;
+        let resp = loop {
+            let sent = self
+                .client
+                .converse()
+                .model_id(&self.model_id)
+                .messages(message.clone())
+                .system(SystemContentBlock::Text(system.to_string()))
+                .inference_config(inference.clone())
+                .send()
+                .await;
+            match sent {
+                Ok(r) => break r,
+                Err(e) if attempt < 4 && format!("{e:?}").contains("Throttling") => {
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_secs(30 * attempt)).await;
+                }
+                Err(e) => return Err(e).context("bedrock converse request failed"),
+            }
+        };
 
         let latency_ms = start.elapsed().as_millis();
 

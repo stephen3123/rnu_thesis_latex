@@ -1,0 +1,365 @@
+{
+  "budgets": [
+    256,
+    1024
+  ],
+  "conditions": [
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 256,
+      "correct": 10,
+      "exact": 10,
+      "family": "recall",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 14777,
+      "sum_output_tokens": 64,
+      "sum_prompt_tokens": 2672,
+      "sum_retrieved_tokens": 954,
+      "sum_write_tokens": 7184,
+      "write_calls": 20,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 10,
+      "family": "recall",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 14278,
+      "sum_output_tokens": 64,
+      "sum_prompt_tokens": 2672,
+      "sum_retrieved_tokens": 954,
+      "sum_write_tokens": 7184,
+      "write_calls": 20,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 256,
+      "correct": 10,
+      "exact": 5,
+      "family": "recall",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 14944,
+      "sum_output_tokens": 83,
+      "sum_prompt_tokens": 4761,
+      "sum_retrieved_tokens": 2272,
+      "sum_write_tokens": 50761,
+      "write_calls": 100,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 4,
+      "family": "recall",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 20667,
+      "sum_output_tokens": 120,
+      "sum_prompt_tokens": 8853,
+      "sum_retrieved_tokens": 4822,
+      "sum_write_tokens": 50761,
+      "write_calls": 100,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 256,
+      "correct": 10,
+      "exact": 8,
+      "family": "recall",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 16935,
+      "sum_output_tokens": 64,
+      "sum_prompt_tokens": 4690,
+      "sum_retrieved_tokens": 2254,
+      "sum_write_tokens": 137370,
+      "write_calls": 200,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 2,
+      "family": "recall",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 22907,
+      "sum_output_tokens": 138,
+      "sum_prompt_tokens": 15590,
+      "sum_retrieved_tokens": 9139,
+      "sum_write_tokens": 137370,
+      "write_calls": 200,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 256,
+      "correct": 10,
+      "exact": 10,
+      "family": "updates",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 17069,
+      "sum_output_tokens": 50,
+      "sum_prompt_tokens": 2661,
+      "sum_retrieved_tokens": 944,
+      "sum_write_tokens": 9906,
+      "write_calls": 30,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 10,
+      "family": "updates",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 17183,
+      "sum_output_tokens": 50,
+      "sum_prompt_tokens": 2661,
+      "sum_retrieved_tokens": 944,
+      "sum_write_tokens": 9906,
+      "write_calls": 30,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 256,
+      "correct": 8,
+      "exact": 4,
+      "family": "updates",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 25050,
+      "sum_output_tokens": 92,
+      "sum_prompt_tokens": 4776,
+      "sum_retrieved_tokens": 2275,
+      "sum_write_tokens": 56424,
+      "write_calls": 110,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 1024,
+      "correct": 8,
+      "exact": 3,
+      "family": "updates",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 28032,
+      "sum_output_tokens": 109,
+      "sum_prompt_tokens": 8860,
+      "sum_retrieved_tokens": 4812,
+      "sum_write_tokens": 56424,
+      "write_calls": 110,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 256,
+      "correct": 8,
+      "exact": 3,
+      "family": "updates",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 17426,
+      "sum_output_tokens": 105,
+      "sum_prompt_tokens": 4731,
+      "sum_retrieved_tokens": 2258,
+      "sum_write_tokens": 146369,
+      "write_calls": 210,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "keyed",
+      "budget": 1024,
+      "correct": 8,
+      "exact": 2,
+      "family": "updates",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 23480,
+      "sum_output_tokens": 143,
+      "sum_prompt_tokens": 15504,
+      "sum_retrieved_tokens": 9116,
+      "sum_write_tokens": 146369,
+      "write_calls": 210,
+      "write_failures": 0
+    }
+  ],
+  "dry_run": false,
+  "judge": "Exact",
+  "judge_model": null,
+  "keyed_write": "Llm",
+  "md_write": "Rewrite",
+  "model": "us.amazon.nova-2-lite-v1:0",
+  "repeats": 2,
+  "run": "20261208-203143-45537",
+  "source": "Synthetic"
+}

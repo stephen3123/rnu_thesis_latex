@@ -69,9 +69,22 @@ impl KeyedMemory {
             }
             KeyedWrite::Llm => {
                 let user = prompts::extract_user(&self.keys()?, &fact.statement, &fact.tag());
-                let resp = model
+                let resp = match model
                     .ask(Purpose::Extract, prompts::EXTRACT_SYSTEM, &user, max_tokens)
-                    .await?;
+                    .await
+                {
+                    Ok(r) => r,
+                    // A call the API keeps refusing is a failed write (counted
+                    // in wfail), not a reason to abort the whole run.
+                    Err(e) => {
+                        eprintln!("\nwrite failed, counted in wfail: {e:#}");
+                        return Ok(WriteOutcome {
+                            tokens: 0,
+                            failed: true,
+                            raw: String::new(),
+                        });
+                    }
+                };
                 let failed = match parse_extraction(&resp.text) {
                     Some(records) => {
                         for r in &records {

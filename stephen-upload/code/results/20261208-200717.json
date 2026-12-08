@@ -1,0 +1,365 @@
+{
+  "budgets": [
+    256,
+    1024
+  ],
+  "conditions": [
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 256,
+      "correct": 10,
+      "exact": 2,
+      "family": "recall",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 17918,
+      "sum_output_tokens": 118,
+      "sum_prompt_tokens": 2566,
+      "sum_retrieved_tokens": 1036,
+      "sum_write_tokens": 1038,
+      "write_calls": 20,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 2,
+      "family": "recall",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 21068,
+      "sum_output_tokens": 118,
+      "sum_prompt_tokens": 2566,
+      "sum_retrieved_tokens": 1036,
+      "sum_write_tokens": 1038,
+      "write_calls": 20,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 256,
+      "correct": 10,
+      "exact": 2,
+      "family": "recall",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 24893,
+      "sum_output_tokens": 108,
+      "sum_prompt_tokens": 4296,
+      "sum_retrieved_tokens": 2304,
+      "sum_write_tokens": 5240,
+      "write_calls": 100,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 0,
+      "family": "recall",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 24209,
+      "sum_output_tokens": 128,
+      "sum_prompt_tokens": 8308,
+      "sum_retrieved_tokens": 5208,
+      "sum_write_tokens": 5240,
+      "write_calls": 100,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 256,
+      "correct": 10,
+      "exact": 0,
+      "family": "recall",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 35800,
+      "sum_output_tokens": 126,
+      "sum_prompt_tokens": 4234,
+      "sum_retrieved_tokens": 2290,
+      "sum_write_tokens": 10632,
+      "write_calls": 200,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 0,
+      "family": "recall",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 26927,
+      "sum_output_tokens": 122,
+      "sum_prompt_tokens": 13680,
+      "sum_retrieved_tokens": 9212,
+      "sum_write_tokens": 10632,
+      "write_calls": 200,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 256,
+      "correct": 10,
+      "exact": 6,
+      "family": "updates",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 16887,
+      "sum_output_tokens": 80,
+      "sum_prompt_tokens": 2688,
+      "sum_retrieved_tokens": 1138,
+      "sum_write_tokens": 1150,
+      "write_calls": 30,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 6,
+      "family": "updates",
+      "group": "n=10",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 21250,
+      "sum_output_tokens": 82,
+      "sum_prompt_tokens": 2688,
+      "sum_retrieved_tokens": 1138,
+      "sum_write_tokens": 1150,
+      "write_calls": 30,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 256,
+      "correct": 10,
+      "exact": 4,
+      "family": "updates",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 28481,
+      "sum_output_tokens": 104,
+      "sum_prompt_tokens": 4248,
+      "sum_retrieved_tokens": 2292,
+      "sum_write_tokens": 5396,
+      "write_calls": 110,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 1024,
+      "correct": 8,
+      "exact": 4,
+      "family": "updates",
+      "group": "n=50",
+      "n": 10,
+      "per_repeat": [
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 27667,
+      "sum_output_tokens": 78,
+      "sum_prompt_tokens": 8508,
+      "sum_retrieved_tokens": 5352,
+      "sum_write_tokens": 5396,
+      "write_calls": 110,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 256,
+      "correct": 10,
+      "exact": 4,
+      "family": "updates",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 30470,
+      "sum_output_tokens": 102,
+      "sum_prompt_tokens": 4262,
+      "sum_retrieved_tokens": 2300,
+      "sum_write_tokens": 10796,
+      "write_calls": 210,
+      "write_failures": 0
+    },
+    {
+      "abstained": 0,
+      "arm": "markdown",
+      "budget": 1024,
+      "correct": 10,
+      "exact": 3,
+      "family": "updates",
+      "group": "n=100",
+      "n": 10,
+      "per_repeat": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "stale": 0,
+      "sum_judge_tokens": 0,
+      "sum_latency_ms": 26637,
+      "sum_output_tokens": 111,
+      "sum_prompt_tokens": 13620,
+      "sum_retrieved_tokens": 9210,
+      "sum_write_tokens": 10796,
+      "write_calls": 210,
+      "write_failures": 0
+    }
+  ],
+  "dry_run": false,
+  "judge": "Exact",
+  "judge_model": null,
+  "keyed_write": "Llm",
+  "md_write": "Append",
+  "model": "global.amazon.nova-2-lite-v1:0",
+  "repeats": 2,
+  "run": "20261208-200717",
+  "source": "Synthetic"
+}

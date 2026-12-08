@@ -36,9 +36,23 @@ impl MarkdownMemory {
             }),
             MdWrite::Rewrite => {
                 let user = prompts::rewrite_user(&self.doc, &fact.statement, &fact.tag());
-                let resp = model
+                let resp = match model
                     .ask(Purpose::Rewrite, prompts::REWRITE_SYSTEM, &user, max_tokens)
-                    .await?;
+                    .await
+                {
+                    Ok(r) => r,
+                    // Same rule as the keyed arm: a refused call is a failed
+                    // write (keep the file, append the fact), not an abort.
+                    Err(e) => {
+                        eprintln!("\nwrite failed, counted in wfail: {e:#}");
+                        self.append(fact);
+                        return Ok(WriteOutcome {
+                            tokens: 0,
+                            failed: true,
+                            raw: String::new(),
+                        });
+                    }
+                };
                 let new_doc = prompts::strip_fences(&resp.text);
                 let failed = resp.truncated || new_doc.trim().is_empty();
                 if failed {
