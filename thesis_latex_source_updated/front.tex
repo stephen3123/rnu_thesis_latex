@@ -7,6 +7,7 @@
 
 % ---------------------------------------------------------------- Anotācija
 \chapter*{Anotācija}\addcontentsline{toc}{chapter}{Anotācija}
+\enlargethispage{2\baselineskip}
 Lielo valodu modeļu (LLM) aģenti zaudē visu, ko tie uzzinājuši, tiklīdz konteksta logs tiek aizvērts. Lai aģents varētu turpināt darbu nākamajās sesijās, izstrādātāji tam pievieno ārējo atmiņu. Praksē dominē divas formas: vienkāršs Markdown fails, ko modelis pats uztur (piemēram, AGENTS.md), un strukturēta krātuve, kurā fakti tiek glabāti kā atslēgas un vērtības (piemēram, Mem0 vai Zep). Lai gan abas pieejas tiek plaši izmantotas, trūkst izmērītu pierādījumu par to, kad vienkāršais fails ir pietiekams.
 
 Darba mērķis bija kontrolētos apstākļos salīdzināt šīs divas atmiņas formas pēc atbilžu precizitātes, novecojušu atbilžu īpatsvara un ierakstīšanas izmaksām. Bakalaura darbs sastāv no četrām nodaļām. 1. nodaļā definēti galvenie jēdzieni un apskatīti pētījumi par aģentu atmiņas arhitektūrām, atmiņas etalontestiem un LLM vērtētājiem. 2. nodaļā aprakstīta metodoloģija: Rust valodā izstrādāts eksperimentu stends ar vienu aģenta ciklu, divām atmiņas „rokām”, kopīgu izguves politiku un stingru vērtētāju. 3. nodaļā sniegti rezultāti no 4 eksperimenta nosacījumiem uz Amazon Nova 2 Lite modeļa AWS Bedrock platformā, ar atmiņas izmēriem 10, 50 un 100 fakti un izguves budžetiem 256 un 1024 marķieri. 4. nodaļā rezultāti interpretēti literatūras kontekstā un formulēti seši praktiski ieteikumi izstrādātājiem.
@@ -15,12 +16,13 @@ Pētījuma metodes: literatūras apskats, kontrolēts eksperimentāls etalontest
 
 Abas atmiņas formas visos atmiņas izmēros un budžetos sasniedza 100\% precizitāti faktu atsaukšanā, un novecojušu atbilžu īpatsvars bija 0\% visos nosacījumos. Atslēgu krātuves stingrā precizitāte atjauninājumu uzdevumos bija 80\%, taču manuālā pārbaude parādīja, ka visas 8 „kļūdas” bija pareizas atbildes ar atšķirīgu formulējumu, tāpēc pēc pārbaudes abas formas sasniedza 100\%. Būtiskā atšķirība bija izmaksās: palielinot atmiņu no 10 līdz 100 faktiem, Markdown faila ierakstīšanas izmaksas pieauga aptuveni 4,5 reizes (no 354 līdz 1594 marķieriem), bet atslēgu krātuvei tikai aptuveni 2 reizes (no 359 līdz 687 marķieriem). Secinājums: līdz 100 faktiem Markdown fails ir tikpat precīzs kā strukturēta krātuve, taču tā uzturēšana kļūst arvien dārgāka.
 
-Bakalaura darbs izstrādāts 58 lapaspusēs un ietver 14 tabulas, 2 attēlus, 11 programmu teksta izdrukas, 3 pielikumus, kā arī literatūras sarakstu ar 22 avotiem.
+Bakalaura darbs izstrādāts 56 lapaspusēs un ietver 14 tabulas, 2 attēlus, 11 programmu teksta izdrukas, 3 pielikumus, kā arī literatūras sarakstu ar 22 avotiem.
 
 \noindent\textbf{Atslēgvārdi:} LLM aģenti, aģentu atmiņa, ārējā atmiņa, Markdown atmiņa, strukturēta krātuve, zināšanu atjauninājumi, etalontests, izguves budžets.
 
 % ---------------------------------------------------------------- Abstract
 \chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}
+\enlargethispage{2\baselineskip}
 Large language model (LLM) agents lose everything they have learned once their context window closes. To let an agent carry knowledge from one session to the next, developers attach an external memory. Two shapes of memory dominate in practice: a plain Markdown file that the model maintains itself (for example AGENTS.md), and a structured store that keeps facts as keyed records (for example Mem0 or Zep). Both are widely used, yet there is little measured guidance on when the simple file is enough.
 
 The aim of this thesis was to compare these two memory shapes under controlled conditions in terms of answer accuracy, stale-answer rate and write cost. The thesis consists of four chapters. Chapter 1 defines the key concepts and reviews research on agent memory architectures, memory benchmarks and LLM judges. Chapter 2 describes the methodology: a benchmark harness written in Rust with one agent loop, two memory arms, a shared retrieval policy and a strict scorer. Chapter 3 reports results from four experimental conditions run on Amazon Nova 2 Lite through AWS Bedrock, with memory sizes of 10, 50 and 100 facts and retrieval budgets of 256 and 1024 tokens. Chapter 4 interprets the results against the literature and gives six practical recommendations for developers.
@@ -29,13 +31,13 @@ The methods used were a literature review, a controlled experimental benchmark, 
 
 Both memory shapes reached 100\% recall accuracy at every memory size and budget, and the stale-answer rate was 0\% in every condition. The keyed store scored 80\% on knowledge updates under strict scoring, but the manual check showed that all 8 of its ``errors'' were correct answers phrased differently, so both arms reached 100\% after the check. The clear difference was in cost: when memory grew from 10 to 100 facts, the write cost of the Markdown file rose about 4.5 times (from 354 to 1,594 tokens per write), while the keyed store rose only about 2 times (from 359 to 687 tokens). The conclusion is that up to 100 facts a Markdown file is as accurate as a structured store, but it becomes steadily more expensive to maintain.
 
-The Bachelor Paper is written in 58 pages and contains 14 tables, 2 figures, 11 listings, 3 annexes, and a list of references with 22 sources.
+The Bachelor Paper is written in 56 pages and contains 14 tables, 2 figures, 11 listings, 3 annexes, and a list of references with 22 sources.
 
 \noindent\textbf{Keywords:} LLM agents, agent memory, external memory, Markdown memory, structured store, knowledge updates, benchmark, retrieval budget.
 
 % ---------------------------------------------------------------- Key words
 \chapter*{Key words / Atslēgvārdi}\addcontentsline{toc}{chapter}{Key words / Atslēgvārdi}
-\begin{tabular}{ll}\toprule
+\noindent\begin{tabular}{ll}\toprule
 \textbf{English} & \textbf{Latvian}\\\midrule
 LLM agents & LLM aģenti\\
 Agent memory & Aģentu atmiņa\\
@@ -58,7 +60,7 @@ Retrieval budget & Izguves budžets\\\bottomrule
 \listoffigures
 
 \chapter*{Abbreviations}\addcontentsline{toc}{chapter}{Abbreviations}
-\begin{tabular}{p{2.5cm}p{11cm}}
+\noindent\begin{tabular}{p{2.5cm}p{11cm}}
 API & Application Programming Interface\\
 AWS & Amazon Web Services\\
 JSON & JavaScript Object Notation\\

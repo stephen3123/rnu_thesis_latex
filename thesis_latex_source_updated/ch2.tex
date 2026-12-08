@@ -58,7 +58,7 @@ For retrieval, each record is rendered as a line of text, so the shared retrieva
 Table~\ref{tab:arms} summarises how the two arms differ. The two arms use different write prompts, and this is part of what is being compared: the shape of the memory and the instruction that produces it come together in practice. The claim of this thesis is therefore about the two memory designs as a whole, not about storage format alone.
 
 \begin{table}[h]\caption{Comparison of the two memory arms}\label{tab:arms}
-\begin{tabular}{p{2.6cm}p{5.6cm}p{5.6cm}}\toprule
+\begin{tabular}{L{2.6cm}L{5.6cm}L{5.6cm}}\toprule
 Aspect & Markdown arm & Keyed arm\\\midrule
 Write step & Model rewrites the whole file with the new information & Model extracts JSON records from the new information\\
 Model input & Current file and new information & Existing keys and new information\\
@@ -82,7 +82,7 @@ The following controls keep the comparison fair:
 Two ablation conditions were added to separate the effect of the write step from the effect of the stored form. In the append ablation (\texttt{-{}-md-write append}) the Markdown file is built by simply appending each session's text as new lines, with no model call. This is the most naive file memory possible and shows what the LLM rewrite adds or loses. In the oracle ablation (\texttt{-{}-keyed-write oracle}) the keyed store is filled directly with the ground-truth records, with no model call. This shows the best result a keyed store can reach when extraction is perfect, so any gap between the keyed arm and the oracle can be attributed to extraction errors. The four conditions are listed in Table~\ref{tab:conditions}.
 
 \begin{table}[h]\caption{Experimental conditions}\label{tab:conditions}
-\begin{tabular}{p{3.2cm}p{7cm}p{3.4cm}}\toprule
+\begin{tabular}{L{3.2cm}L{7cm}L{3.4cm}}\toprule
 Condition & Write step & Purpose\\\midrule
 Markdown (main) & LLM rewrites the whole file each session & Arm A\\
 Keyed (main) & LLM extracts JSON records; same key overwrites & Arm B\\
@@ -117,7 +117,7 @@ For this reason the automatic score was checked by hand. Every answer the scorer
 Table~\ref{tab:setup} lists the setup used for all reported runs.
 
 \begin{table}[h]\caption{Experimental setup}\label{tab:setup}
-\begin{tabular}{p{4.6cm}p{9cm}}\toprule
+\begin{tabular}{L{4.6cm}L{9cm}}\toprule
 Item & Value\\\midrule
 Model & Amazon Nova 2 Lite on AWS Bedrock\\
 Model ID (main runs) & \texttt{us.amazon.nova-2-lite-v1:0} (us-east-1, US cross-region profile)\\

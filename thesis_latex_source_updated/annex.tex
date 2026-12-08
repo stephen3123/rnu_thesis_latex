@@ -75,7 +75,7 @@ Abstention questions: UNANSWERABLE: the question cannot be answered from memory.
 \end{lstlisting}
 
 \chapter{Repository, Run Instructions and Run Configurations}\label{annex:repo}
-The source code, configuration, results and logs of the harness are kept in the project repository: \repourl. The repository also documents the use of AI tools in the project and the funding of the experiments.
+The source code, configuration, results and logs of the harness are kept in the project repository: \repourl.
 
 \textbf{Building and running.} The harness is a Rust program built with \texttt{cargo build -{}-release}. Each condition is run by selecting the memory arm, the task source, the memory sizes, the budgets and the number of repeats. The two ablations are selected with the flags \texttt{-{}-md-write append} (append ablation) and \texttt{-{}-keyed-write oracle} (oracle ablation). Every run writes a results file to \texttt{results/} and one log file per model call to \texttt{logs/}, named by run identifier. The main accuracy tables can be rebuilt from the logs with:
 
@@ -84,7 +84,7 @@ python3 scripts/aggregate_logs.py markdown=logs/20261208-172949 keyed=logs/20261
 \end{lstlisting}
 
 \begin{table}[h]\caption{Run configurations and result files}\label{tab:files}
-\begin{tabular}{p{3cm}p{2.6cm}p{8cm}}\toprule
+\begin{tabular}{L{3cm}L{2.6cm}L{8cm}}\toprule
 Run & Profile & Files\\\midrule
 Markdown (main) & US cross-region & \texttt{logs/20261208-172949/} (scored from logs)\\
 Keyed (main) & US cross-region & \texttt{results/20261208-203143-45537.json},\newline \texttt{logs/20261208-203143-45537/}\\
@@ -100,7 +100,7 @@ All main and ablation runs used the synthetic generator with seed 42, memory siz
 This annex gives the answers discussed in Chapter 3 and Chapter 4 as they appear in the logs, together with the expected value and the scoring outcome.
 
 \begin{table}[h]\caption{Logged answers and scoring outcome}\label{tab:logexamples}
-\begin{tabular}{p{1.6cm}p{3cm}p{1.7cm}p{3.2cm}p{1.6cm}p{1.6cm}}\toprule
+\begin{tabular}{L{1.6cm}L{3cm}L{1.7cm}L{3.2cm}L{1.6cm}L{1.6cm}}\toprule
 Arm & Task & Expected & Logged answer & Strict & Checked\\\midrule
 Keyed & syn-updates-n50-2 (both budgets, both repeats) & locker 599 & Dmitri's gym locker is 599. & Wrong & Correct\\
 Keyed & syn-updates-n100-1 (both budgets, both repeats) & locker 295 & Hana's gym locker is 295. & Wrong & Correct\\
