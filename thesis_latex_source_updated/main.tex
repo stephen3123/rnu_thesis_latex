@@ -1,41 +1,32 @@
-\documentclass[12pt,a4paper]{report}
+\documentclass{rnu-thesis}
 
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
 \usepackage[english]{babel}
-\usepackage{lmodern}
-\usepackage[left=3cm,right=2cm,top=2cm,bottom=2cm]{geometry}
-\usepackage{setspace}\onehalfspacing
-\usepackage{booktabs,longtable,array,multirow}
-\usepackage{graphicx}
-\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\usepackage{multirow}
+\usepackage{xurl}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
-\usepackage{xcolor}
-\usepackage{listings}
 \lstset{basicstyle=\small\ttfamily,breaklines=true,columns=fullflexible,frame=single,keepspaces=true}
 \renewcommand{\lstlistingname}{Listing}
-\usepackage{enumitem}
-\usepackage{titlesec}
-\usepackage{caption}
-\usepackage{tocloft}
-\usepackage[hidelinks]{hyperref}
-\usepackage{xurl}
-\captionsetup{labelsep=period,justification=raggedright,singlelinecheck=false}
-\captionsetup[figure]{justification=centering}
-
-\titleformat{\chapter}[hang]{\Large\bfseries}{\thechapter.}{0.5em}{}
-\titlespacing*{\chapter}{0pt}{0pt}{18pt}
-\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
-\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
-\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
-\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
-\renewcommand{\contentsname}{Contents}
-\setlength{\parindent}{1.25cm}
 \setlist{itemsep=2pt,topsep=4pt}
 
 \newcommand{\student}{Stephen Mathew}
 \newcommand{\supervisor}{PhD. Assoc. Prof. Andrejs Bondarenko}
 \newcommand{\repourl}{\url{https://github.com/stephen3123/rnu_thesis_latex}}
+
+\setthesisinfoLV
+  {Ārējā atmiņa lielo valodu modeļu aģentiem: Markdown faila un strukturētas atslēgu krātuves kontrolēts salīdzinājums}
+  {\student}
+  {\supervisor}
+  {42484 Informācijas sistēmas (bak.)}
+  {Dabaszinātņu un datortehnoloģiju katedra}
+  {2026}
+
+\setthesisinfoEN
+  {External Memory for Large Language Model Agents: A Controlled Comparison of a Markdown File and a Structured Keyed Store}
+  {\student}
+  {\supervisor}
+  {42484 Information Systems (BSc)}
+  {Department of Natural Sciences and Computer Engineering}
+  {2026}
 
 \begin{document}
 \sloppy\setlength{\emergencystretch}{3em}

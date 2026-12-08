@@ -1,32 +1,7 @@
-% ---------------------------------------------------------------- Title LV
-\begin{titlepage}\centering
-Studiju programma 4220 Informācijas sistēmas (bak.)\\
-Dabaszinātņu un datortehnoloģiju katedra\\[1cm]
-{\large\bfseries RĪGAS ZIEMEĻVALSTU UNIVERSITĀTE\\(RNU)}\\[3cm]
-{\Large\bfseries Ārējā atmiņa lielo valodu modeļu aģentiem: Markdown faila un strukturētas atslēgu krātuves kontrolēts salīdzinājums}\\[1.5cm]
-{\large BAKALAURA DARBS}\\[3cm]
-\begin{flushright}
-Students: \student\\
-Grupa: 4220z\\
-Darba vadītājs: \supervisor
-\end{flushright}
-\vfill RĪGA 2026
-\end{titlepage}
-
-% ---------------------------------------------------------------- Title EN
-\begin{titlepage}\centering
-Study Programme 4220 Information Systems (BSc)\\
-Department of Natural Sciences and Computer Engineering\\[1cm]
-{\large\bfseries RIGA NORDIC UNIVERSITY\\(RNU)}\\[3cm]
-{\Large\bfseries External Memory for Large Language Model Agents: A Controlled Comparison of a Markdown File and a Structured Keyed Store}\\[1.5cm]
-{\large BACHELOR'S THESIS}\\[3cm]
-\begin{flushright}
-Student: \student\\
-Group: 4220z\\
-Supervisor: \supervisor
-\end{flushright}
-\vfill Riga 2026
-\end{titlepage}
+\input{a_frontmatter/title_page_lv}
+\clearpage
+\input{a_frontmatter/title_page_en}
+\clearpage
 
 \pagenumbering{arabic}
 
@@ -40,7 +15,7 @@ Pētījuma metodes: literatūras apskats, kontrolēts eksperimentāls etalontest
 
 Abas atmiņas formas visos atmiņas izmēros un budžetos sasniedza 100\% precizitāti faktu atsaukšanā, un novecojušu atbilžu īpatsvars bija 0\% visos nosacījumos. Atslēgu krātuves stingrā precizitāte atjauninājumu uzdevumos bija 80\%, taču manuālā pārbaude parādīja, ka visas 8 „kļūdas” bija pareizas atbildes ar atšķirīgu formulējumu, tāpēc pēc pārbaudes abas formas sasniedza 100\%. Būtiskā atšķirība bija izmaksās: palielinot atmiņu no 10 līdz 100 faktiem, Markdown faila ierakstīšanas izmaksas pieauga aptuveni 4,5 reizes (no 354 līdz 1594 marķieriem), bet atslēgu krātuvei tikai aptuveni 2 reizes (no 359 līdz 687 marķieriem). Secinājums: līdz 100 faktiem Markdown fails ir tikpat precīzs kā strukturēta krātuve, taču tā uzturēšana kļūst arvien dārgāka.
 
-Bakalaura darbs izstrādāts 49 lapaspusēs un ietver 14 tabulas, 2 attēlus, 11 programmu teksta izdrukas, 3 pielikumus, kā arī literatūras sarakstu ar 22 avotiem.
+Bakalaura darbs izstrādāts 58 lapaspusēs un ietver 14 tabulas, 2 attēlus, 11 programmu teksta izdrukas, 3 pielikumus, kā arī literatūras sarakstu ar 22 avotiem.
 
 \noindent\textbf{Atslēgvārdi:} LLM aģenti, aģentu atmiņa, ārējā atmiņa, Markdown atmiņa, strukturēta krātuve, zināšanu atjauninājumi, etalontests, izguves budžets.
 
@@ -54,7 +29,7 @@ The methods used were a literature review, a controlled experimental benchmark, 
 
 Both memory shapes reached 100\% recall accuracy at every memory size and budget, and the stale-answer rate was 0\% in every condition. The keyed store scored 80\% on knowledge updates under strict scoring, but the manual check showed that all 8 of its ``errors'' were correct answers phrased differently, so both arms reached 100\% after the check. The clear difference was in cost: when memory grew from 10 to 100 facts, the write cost of the Markdown file rose about 4.5 times (from 354 to 1,594 tokens per write), while the keyed store rose only about 2 times (from 359 to 687 tokens). The conclusion is that up to 100 facts a Markdown file is as accurate as a structured store, but it becomes steadily more expensive to maintain.
 
-The Bachelor Paper is written in 49 pages and contains 14 tables, 2 figures, 11 listings, 3 annexes, and a list of references with 22 sources.
+The Bachelor Paper is written in 58 pages and contains 14 tables, 2 figures, 11 listings, 3 annexes, and a list of references with 22 sources.
 
 \noindent\textbf{Keywords:} LLM agents, agent memory, external memory, Markdown memory, structured store, knowledge updates, benchmark, retrieval budget.
 
