@@ -1,3 +1,12 @@
+# External Memory for LLM Agents: Markdown File vs Structured Keyed Store
+BSc thesis, Stephen Mathew. Supervisor: Assoc. Prof. Andrejs Bondarenko.
+
+- Thesis PDF: `thesis_latex_source_updated/main.pdf`
+- LaTeX source: `thesis_latex_source_updated/`
+- Code and experiment results: `stephen-upload/code/`
+
+---
+
 # RNU BSc Thesis LaTeX Template (XeLaTeX)
 
 This template implements the key layout and styling rules from the provided RNU guidelines (A4, 12pt, Times New Roman/Calibri, 1.5 line spacing, mirrored margins, outer page numbers, table/figure caption placement, chapter-based numbering, and an alphabetized bibliography).
